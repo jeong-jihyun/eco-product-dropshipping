@@ -20,7 +20,7 @@ export default async function Detail({ params, searchParams }: { params: Promise
         <div className="stack">
           <section className="card tight"><h2>공급 조건</h2><dl className="facts"><dt>공급사</dt><dd>{p.supplier}</dd><dt>출고지</dt><dd>{p.area}</dd><dt>묶음배송</dt><dd>{p.merge ? "같은 출고지끼리 가능" : "안 됨"}</dd></dl></section>
           <section className="card tight"><h2>다음 단계에 열려요</h2><p>환경표지 인증 확인은 3단계, 상세페이지 문구 점검과 판매 승인은 4단계에 들어갑니다.</p></section>
-          <section className="card tight" id="remove"><h2>선반에서 빼기</h2>{sp.del ? <><p>{p.name}과 저장한 가격을 지울까요? 되돌릴 수 없어요.</p><form action={removeProduct} className="row"><input type="hidden" name="id" value={p.id} /><Submit className="btn danger" busy="빼는 중">지우기</Submit><Link href={`/goods/${p.id}`} scroll={false} className="btn">그만두기</Link></form></> : <><p className="mute">저장한 가격도 함께 지워져요.</p><Link href={`/goods/${p.id}?del=1#remove`} className="btn sm" style={{ justifySelf: "start" }}>이 상품 빼기</Link></>}</section>
+          <section className="card tight" id="remove"><h2>선반에서 빼기</h2>{sp.del ? <><p>이 상품과 저장한 가격을 지울까요? 되돌릴 수 없어요.</p><form action={removeProduct} className="row"><input type="hidden" name="id" value={p.id} /><Submit className="btn danger" busy="빼는 중">지우기</Submit><Link href={`/goods/${p.id}`} scroll={false} className="btn">그만두기</Link></form></> : <><p className="mute">저장한 가격도 함께 지워져요.</p><Link href={`/goods/${p.id}?del=1#remove`} className="btn sm" style={{ justifySelf: "start" }}>이 상품 빼기</Link></>}</section>
         </div></div>
     </div>);
 }
