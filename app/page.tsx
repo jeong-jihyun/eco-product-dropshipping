@@ -8,7 +8,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
   if (!u) return (
     <div className="home">
       {(await searchParams).bye && <p className="note" role="status">탈퇴했어요. 저장한 상품과 가게 정보를 모두 지웠습니다.</p>}
-      <section className="ban hero"><div><h1>친환경 상품,<br />담고 계산하고 파세요</h1><p>도매 상품을 담으면 한 개 팔 때 얼마가 남는지 바로 보여 드려요.</p><div className="row" style={{ justifyContent: "inherit" }}><Link href="/find" className="btn main">상품 둘러보기</Link><Link href="/login" className="btn">로그인</Link></div></div><img src="/img/banner.webp" alt="" /></section>
+      <section className="ban hero"><div><h1>친환경 상품,<br />담고 계산하고 파세요</h1><p>도매 상품을 담으면 한 개 팔 때 얼마가 남는지 바로 보여 드려요.</p><div className="row"><Link href="/find" className="btn main">상품 둘러보기</Link><Link href="/login" className="btn">로그인</Link></div></div><img src="/img/banner.webp" alt="" /></section>
       <Link href="/privacy" className="link">개인정보를 어떻게 다루나요?</Link>
     </div>);
   const list = await listProducts(u.id), low = list.filter((p) => !calc(p, u.minMargin).ok);

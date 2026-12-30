@@ -33,6 +33,8 @@ main{max-width:1240px;margin:auto;padding:8px var(--side) calc(104px + env(safe-
 .srch{display:flex;align-items:center;gap:10px;min-height:52px;border-radius:16px;background:var(--field);color:var(--mute);padding:0 16px}.srch svg{width:20px;height:20px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round}
 .home{display:grid;gap:24px}
 .ban{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;background:var(--mint);border-radius:22px;padding:16px 10px 16px 20px}.ban h1{font-size:22px}.ban .btn{margin-top:14px;white-space:nowrap}.ban img{width:138px;height:138px}
+.key b{text-align:right}
+.hero .row{justify-content:center}
 .hero{grid-template-columns:1fr;padding:24px 20px;justify-items:center;text-align:center}.hero h1{font-size:26px}.hero p{margin-top:8px}.hero img{width:220px;height:200px}
 
 /* 상품 카드 */
@@ -61,7 +63,7 @@ main{max-width:1240px;margin:auto;padding:8px var(--side) calc(104px + env(safe-
 /* 아주 좁은 폰·접은 폴더블 */
 @media (max-width:359px){:root{--side:16px}.ban img{width:96px;height:96px}.pc{padding:12px}.title{grid-template-columns:72px 1fr}.title img{width:72px;height:72px}}
 /* 펼친 폴더블·태블릿 */
-@media (min-width:600px){.pcs{grid-template-columns:repeat(3,minmax(0,1fr))}.cats{grid-template-columns:repeat(4,1fr)}.ban{padding:20px 32px}.ban h1{font-size:30px}.ban img{width:190px;height:190px}.hero{grid-template-columns:1fr auto;justify-items:start;text-align:left}.hero img{width:250px;height:240px}.three{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:600px){.pcs{grid-template-columns:repeat(3,minmax(0,1fr))}.cats{grid-template-columns:repeat(4,1fr)}.ban{padding:20px 32px}.ban h1{font-size:30px}.ban img{width:190px;height:190px}.hero{grid-template-columns:1fr auto;justify-items:start;text-align:left}.hero .row{justify-content:flex-start}.hero img{width:250px;height:240px}.three{grid-template-columns:repeat(3,minmax(0,1fr))}}
 /* PC: 메뉴가 왼쪽으로 */
 @media (min-width:960px){
  .frame{display:grid;grid-template-columns:200px minmax(0,1fr);max-width:1240px;margin:auto}.top{grid-column:1/-1;width:100%}
