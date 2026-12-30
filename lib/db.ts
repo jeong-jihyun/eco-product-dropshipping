@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { getFirestore, type Firestore } from "firebase-admin/firestore";
+import { readKey } from "./key";
 
 /** 문서 저장소. 실제 사이트는 Firestore, 내 컴퓨터 시험은 파일(LOCAL_STORE)을 쓴다. */
 type Doc = Record<string, unknown>;
@@ -23,7 +24,8 @@ function fire(): Db {
   let fs: Firestore | undefined;
   const f = () => {
     if (fs) return fs;
-    const app = getApps()[0] ?? initializeApp({ credential: cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT!)) });
+    const old = getApps()[0], k = old ? null : readKey(process.env.FIREBASE_SERVICE_ACCOUNT!);
+    const app = old ?? initializeApp({ credential: cert({ projectId: k!.project_id, clientEmail: k!.client_email, privateKey: k!.private_key }), projectId: k!.project_id });
     fs = getFirestore(app);
     try { fs.settings({ preferRest: true, ignoreUndefinedProperties: true }); } catch { /* 이미 정해졌으면 그대로 쓴다 */ }
     return fs;

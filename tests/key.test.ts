@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";
+import { createPrivateKey, generateKeyPairSync } from "node:crypto";
+import test from "node:test";
+import { keyShape, readKey } from "../lib/key.ts";
+const pem = generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey.export({ type: "pkcs8", format: "pem" }) as string;
+const good = JSON.stringify({ type: "service_account", project_id: "p", private_key: pem, client_email: "a@b" }, null, 2);
+const cases: Record<string, string> = { "그대로": good, "굽은 따옴표": good.replace(/"([^"]*)"/g, "“$1”"), "진짜 줄바꿈": good.replace(/\\n/g, "\n"), "바깥 괄호 빠짐": good.slice(1, -1), "앞뒤 공백과 보이지 않는 글자": "\uFEFF \n" + good + "\n " };
+for (const [name, raw] of Object.entries(cases)) test(`열쇠 읽기: ${name}`, () => { const k = readKey(raw); assert.equal(k.project_id, "p"); assert.ok(createPrivateKey(k.private_key)); });
+test("열쇠가 잘렸거나 엉뚱한 글이면 읽지 않는다", () => { for (const raw of ["", "abc", "{}", good.slice(0, 600), '{"type":"x"}']) assert.throws(() => readKey(raw)); });
+test("모양 점검은 값을 담지 않는다", () => { const s = JSON.stringify(keyShape(good)); assert.ok(!s.includes("a@b") && !s.includes(pem.slice(40, 60))); });
