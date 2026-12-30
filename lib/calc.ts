@@ -7,7 +7,7 @@ export const FIELDS = [
 ] as const;
 export type Key = (typeof FIELDS)[number]["key"];
 export type Price = Record<Key, number>;
-export const firstPrice = (supply: number, ship: number): Price => ({ price: Math.ceil((supply + ship) * 1.5 / 100) * 100, supply, ship, pack: 0, fee: 6, ad: 300, ret: 2 });
+export const firstPrice = (supply: number, ship: number, floor = 0): Price => ({ price: Math.max(floor, 100, Math.ceil((supply + ship + 300) * 1.5 / 100) * 100), supply, ship, pack: 0, fee: 6, ad: 300, ret: 2 });
 export function calc(p: Price, min: number) {
   const parts = [
     { name: "공급가", value: p.supply }, { name: "배송비", value: p.ship }, { name: "포장비", value: p.pack },

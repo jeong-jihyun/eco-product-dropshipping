@@ -1,11 +1,11 @@
 import { createHash } from "node:crypto";
 import { firstPrice, type Price } from "./calc";
-import { CATALOG } from "./catalog";
 import { db, type Row } from "./db";
+import type { Detail } from "./wholesale-read";
 
 export type Shop = { shop: string; alertDays: number; minMargin: number };
 export type User = Shop & { id: string; name: string; provider: string };
-export type Product = Price & { id: string; name: string; img: string; supplier: string; area: string; merge: boolean; createdAt: string };
+export type Product = Price & { id: string; name: string; img: string; supplier: string; area: string; merge: boolean | "y" | "n" | "c"; createdAt: string; shipType?: string; photoOk?: boolean; minResale?: number; unit?: number };
 export const NEW_SHOP: Shop = { shop: "내 가게", alertDays: 90, minMargin: 15 };
 const now = () => new Date().toISOString();
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
@@ -27,12 +27,15 @@ export async function sessionUser(token: string): Promise<User | null> {
 const mine = (uid: string) => `users/${uid}/products`;
 const byNew = (a: Row, b: Row) => String(b.createdAt).localeCompare(String(a.createdAt));
 export const listProducts = async (uid: string) => (await db.list(mine(uid))).sort(byNew) as unknown as Product[];
-export const isProductId = (id: string) => CATALOG.some((m) => m.id === id);
+/** d로 시작하면 도매매 상품, p로 시작하면 1단계에서 담은 연습용 상품 */
+export const isProductId = (id: string) => /^(p\d|d\d{3,12})$/.test(id);
 export const getProduct = async (uid: string, id: string) => isProductId(id) ? (await db.get(`${mine(uid)}/${id}`)) as unknown as Product | null : null;
-export async function addProduct(uid: string, id: string) {
-  const m = CATALOG.find((x) => x.id === id);
-  if (!m) return false;
-  await db.create(`${mine(uid)}/${id}`, { name: m.name, img: m.img, supplier: m.supplier, area: m.area, merge: m.merge, ...firstPrice(m.supply, m.ship), createdAt: now() });
+export const MAX_PRODUCTS = 300;
+export async function addProduct(uid: string, m: Detail) {
+  const path = `${mine(uid)}/${m.id}`;
+  if (await db.get(path)) return true;
+  if ((await db.list(mine(uid))).length >= MAX_PRODUCTS) return false;
+  await db.create(path, { name: m.name, img: m.img, supplier: m.supplier, area: "", merge: m.merge, shipType: m.shipType, photoOk: m.photoOk, minResale: m.minResale, unit: m.unit, ...firstPrice(m.supply, m.ship, m.minResale), createdAt: now() });
   return true;
 }
 export const savePrice = async (uid: string, id: string, p: Price) => isProductId(id) && db.update(`${mine(uid)}/${id}`, { ...p, updatedAt: now() });

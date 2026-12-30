@@ -2,9 +2,10 @@ import Link from "next/link";
 import Icon from "@/components/Icon";
 import ItemCard from "@/components/ItemCard";
 import { calc, won } from "@/lib/calc";
-import { CATALOG, CATS } from "@/lib/catalog";
+import { src } from "@/lib/img";
 import { currentUser } from "@/lib/session";
 import { listProducts } from "@/lib/store";
+import { CATS, shelf, wholesaleReady } from "@/lib/wholesale";
 export default async function Home({ searchParams }: { searchParams: Promise<{ bye?: string }> }) {
   const u = await currentUser();
   if (!u) return (
@@ -22,15 +23,15 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
         : low.length ? <><h1>이익이 낮은 상품<br />{low.length}개가 있어요</h1><Link href={`/goods/${low[0].id}`} className="btn main sm">가격 고치기</Link></>
         : <><h1>상품 {list.length}개 모두<br />이익 기준을 넘어요</h1><Link href="/find" className="btn main sm">상품 더 찾기</Link></>}</div><img src="/img/banner.webp" alt="" /></section>
       {list.length > 0 && <section className="stack"><div className="row between"><h2>내 상품</h2><Link href="/goods" className="link">모두 보기</Link></div>
-        <div className="pcs">{list.slice(0, 8).map((p) => { const c = calc(p, u.minMargin); return <Link key={p.id} href={`/goods/${p.id}`} className="pc"><img src={`/img/${p.img}.webp`} alt="" /><h3>{p.name}</h3><div><span className={`st ${c.ok ? "" : "bad"}`}>이익률 {c.rate.toFixed(0)}%</span></div><div className="end num"><b>{won(p.price)}</b></div></Link>; })}</div></section>}
+        <div className="pcs">{list.slice(0, 8).map((p) => { const c = calc(p, u.minMargin); return <Link key={p.id} href={`/goods/${p.id}`} className="pc"><img src={src(p.img)} alt="" referrerPolicy="no-referrer" /><h3>{p.name}</h3><div><span className={`st ${c.ok ? "" : "bad"}`}>이익률 {c.rate.toFixed(0)}%</span></div><div className="end num"><b>{won(p.price)}</b></div></Link>; })}</div></section>}
       <Shelf have={list.map((p) => p.id)} />
     </div>);
 }
-/** 도매 상품 진열. 담지 않은 상품을 앞에 놓는다. */
-function Shelf({ have = [] }: { have?: string[] }) {
-  const items = [...CATALOG].sort((a, b) => Number(have.includes(a.id)) - Number(have.includes(b.id))).slice(0, 8);
-  return <section className="stack"><div className="row between"><h2>둘러볼 도매 상품</h2><Link href="/find" className="link">모두 보기</Link></div>
+/** 도매매 상품 진열. 불러오지 못해도 첫 화면은 열린다. */
+async function Shelf({ have = [] }: { have?: string[] }) {
+  const got = wholesaleReady() ? await shelf().catch((e) => { console.error("shelf", e instanceof Error ? e.message : e); return null; }) : null;
+  return <section className="stack"><div className="row between"><h2>둘러볼 도매 상품{got ? ` ${got.total}개` : ""}</h2><Link href="/find" className="link">모두 보기</Link></div>
     <div className="cats">{CATS.map((c) => <Link key={c.name} href={`/find?cat=${encodeURIComponent(c.name)}`} className={`cat ${c.tone}`}><img src={`/img/${c.img}.webp`} alt="" />{c.name}</Link>)}</div>
-    <div className="pcs">{items.map((m) => <ItemCard key={m.id} m={m} have={have.includes(m.id)} />)}</div>
-    <p className="mute">지금은 연습용 상품 {CATALOG.length}개예요.</p></section>;
+    {got ? <><div className="pcs">{got.items.slice(0, 12).map((m) => <ItemCard key={m.id} m={m} have={have.includes(m.id)} />)}</div><Link href="/find" className="btn wide">상품 {got.total}개 모두 보기</Link></>
+      : <p className="note warn">도매 상품을 불러오지 못했어요. 잠시 뒤에 새로고침해 주세요.</p>}</section>;
 }

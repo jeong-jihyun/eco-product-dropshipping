@@ -4,21 +4,30 @@ import { notFound } from "next/navigation";
 import { removeProduct } from "@/app/actions";
 import PriceForm from "@/components/PriceForm";
 import Submit from "@/components/Submit";
+import { won } from "@/lib/calc";
+import { src } from "@/lib/img";
 import { requireUser } from "@/lib/session";
 import { getProduct, isProductId } from "@/lib/store";
+import { detail, isWholesaleId } from "@/lib/wholesale";
 export const metadata: Metadata = { title: "상품 보기" };
 export default async function Detail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ new?: string; del?: string }> }) {
   const { id } = await params, sp = await searchParams;
   if (!isProductId(id)) notFound();
   const u = await requireUser(`/goods/${id}`), p = await getProduct(u.id, id);
   if (!p) notFound();
+  const real = isWholesaleId(id), live = real ? await detail(id).catch(() => null) : null;
   return (
     <div className="stack"><Link href="/goods" className="btn sm" style={{ justifySelf: "start" }}>상품 목록</Link>
       {sp.new && <p className="note" role="status">담았어요. 공급가와 배송비를 채워 두었으니 판매가를 확인해 보세요.</p>}
-      <div className="title"><img src={`/img/${p.img}.webp`} alt="" /><div><h1>{p.name}</h1><p className="mute">{p.supplier}, {p.area}</p></div></div>
-      <div className="side stack"><PriceForm id={p.id} price={p} min={u.minMargin} />
+      {!real && <p className="note warn">1단계에서 담은 연습용 상품이에요. 실제 상품은 찾기에서 담아 주세요.</p>}
+      {live && !live.selling && <p className="note bad" role="alert">도매매에서 지금 판매하지 않는 상품이에요. 주문을 받기 전에 확인해 주세요.</p>}
+      {live?.selling && live.supply !== p.supply && <p className="note warn">도매매 공급가가 지금 {won(live.supply)}이에요. 저장한 공급가 {won(p.supply)}과 달라요. 아래 공급가를 고치고 저장해 주세요.</p>}
+      <div className="title"><img src={src(p.img)} alt="" referrerPolicy="no-referrer" /><div><h1>{p.name}</h1><p className="mute">{p.supplier}</p></div></div>
+      <div className="side stack"><PriceForm id={p.id} price={p} min={u.minMargin} floor={p.minResale} />
         <div className="stack">
-          <section className="card tight"><h2>공급 조건</h2><dl className="facts"><dt>공급사</dt><dd>{p.supplier}</dd><dt>출고지</dt><dd>{p.area}</dd><dt>묶음배송</dt><dd>{p.merge ? "같은 출고지끼리 가능" : "안 됨"}</dd></dl></section>
+          <section className="card tight"><h2>공급 조건</h2><dl className="facts"><dt>공급사</dt><dd>{p.supplier}</dd>{p.shipType && <><dt>배송비 방식</dt><dd>{p.shipType}</dd></>}<dt>묶음배송</dt><dd>{p.merge === "c" ? "조건이 맞으면 가능" : p.merge === "y" || p.merge === true ? "가능" : "안 됨"}</dd>{real && <><dt>상세 사진 쓰기</dt><dd>{p.photoOk ? "허용" : "허용 안 함"}</dd><dt>최저 판매가</dt><dd>{p.minResale ? won(p.minResale) : "정해진 값 없음"}</dd>{(p.unit ?? 1) > 1 && <><dt>주문 단위</dt><dd>{p.unit}개씩</dd></>}</>}</dl>
+            {real && !p.photoOk && <p className="note warn">이 공급사는 상세 사진을 다른 곳에 쓰는 것을 허용하지 않아요. 판매처에 올릴 사진은 직접 찍어 주세요.</p>}
+            {real && <a className="btn sm" style={{ justifySelf: "start" }} href={`https://domeme.domeggook.com/s/${id.slice(1)}`} target="_blank" rel="noreferrer">도매매에서 보기</a>}</section>
           <section className="card tight"><h2>다음 단계에 열려요</h2><p>환경표지 인증 확인은 3단계, 상세페이지 문구 점검과 판매 승인은 4단계에 들어갑니다.</p></section>
           <section className="card tight" id="remove"><h2>선반에서 빼기</h2>{sp.del ? <><p>이 상품과 저장한 가격을 지울까요? 되돌릴 수 없어요.</p><form action={removeProduct} className="row"><input type="hidden" name="id" value={p.id} /><Submit className="btn danger" busy="빼는 중">지우기</Submit><Link href={`/goods/${p.id}`} scroll={false} className="btn">그만두기</Link></form></> : <><p className="mute">저장한 가격도 함께 지워져요.</p><Link href={`/goods/${p.id}?del=1#remove`} className="btn sm" style={{ justifySelf: "start" }}>이 상품 빼기</Link></>}</section>
         </div></div>

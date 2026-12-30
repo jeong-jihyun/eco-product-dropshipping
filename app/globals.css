@@ -41,6 +41,9 @@ main{max-width:1240px;margin:auto;padding:8px var(--side) calc(104px + env(safe-
 .pcs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .pc{display:grid;grid-template-rows:auto auto 1fr auto;gap:6px;border:1px solid var(--line);border-radius:var(--r);padding:14px;align-content:start}
 .pc>img{width:100%;height:112px;margin-bottom:6px}.pc .sub{font-size:13px;color:var(--mute)}
+.pc h3{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pages{display:flex;gap:12px;align-items:center;justify-content:center}
+.item b,.title h1{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .end{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:6px}.end b{font-size:18px;letter-spacing:-.02em}
 .plus{width:46px;height:46px;flex:none;border:0;border-radius:16px;background:var(--acc);display:grid;place-items:center}.plus svg{width:20px;height:20px;stroke:#fff;stroke-width:2.6;fill:none;stroke-linecap:round;stroke-linejoin:round}.plus.has{background:var(--mint)}.plus.has svg{stroke:var(--deep)}.plus:disabled{opacity:.5}
 .cats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
@@ -50,7 +53,7 @@ main{max-width:1240px;margin:auto;padding:8px var(--side) calc(104px + env(safe-
 
 /* 목록과 상세 */
 .item{display:grid;grid-template-columns:72px 1fr 18px;gap:14px;align-items:center;border-bottom:1px solid var(--line);padding:14px 4px}.item img{width:72px;height:72px}.item svg{width:18px;height:18px;fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.title{display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:center}.title img{width:96px;height:96px}.title h1{font-size:24px}
+.title{display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:center}.title img{width:96px;height:96px}.title h1{font-size:21px}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
 .big{font-size:24px;letter-spacing:-.02em}
 .bar{display:flex;height:40px;border-radius:12px;overflow:hidden;background:var(--field)}.bar i{display:block}

@@ -4,16 +4,23 @@ import { redirect } from "next/navigation";
 import { readNumber, readPrice, type Key } from "@/lib/calc";
 import { endSession, requireUser } from "@/lib/session";
 import * as store from "@/lib/store";
+import { detail, isWholesaleId } from "@/lib/wholesale";
 
 export type Result = { ok?: string; error?: string; errors?: Partial<Record<string, string>> };
 const FAIL = "저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.";
 const str = (f: FormData, k: string) => String(f.get(k) ?? "");
 
 export async function addProduct(f: FormData) {
-  const u = await requireUser("/find"), id = str(f, "id");
-  if (!(await store.addProduct(u.id, id))) redirect("/find");
+  const id = str(f, "id"), u = await requireUser("/find");
+  if (!isWholesaleId(id)) redirect("/find");
+  let to = `/goods/${id}?new=1`;
+  try {
+    const m = await detail(id);
+    if (!m || !m.selling) to = "/find?e=gone";
+    else if (!(await store.addProduct(u.id, m))) to = "/find?e=full";
+  } catch (e) { console.error("addProduct", e instanceof Error ? e.message : e); to = "/find?e=busy"; }
   revalidatePath("/", "layout");
-  redirect(`/goods/${id}?new=1`);
+  redirect(to);
 }
 export async function savePrice(_: Result, f: FormData): Promise<Result> {
   const id = str(f, "id"), u = await requireUser(store.isProductId(id) ? `/goods/${id}` : "/goods"), r = readPrice((k) => f.get(k));
