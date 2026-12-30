@@ -33,23 +33,24 @@ nav button[aria-current]{color:var(--acc);font-weight:800}nav svg{width:24px;hei
 nav button[aria-current] svg{stroke:var(--acc)}
 main{max-width:1240px;margin:auto;padding:8px 20px 110px}
 #toast{position:fixed;left:50%;bottom:92px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--ink);color:#fff;border-radius:12px;padding:12px 18px;font-size:15px;max-width:90vw;transition:.2s;z-index:9}#toast.on{opacity:1;transform:translate(-50%,0)}
+img{display:block;object-fit:contain}
 /* 상품 카드 */
 .pcs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .pc{border:1px solid var(--line);border-radius:var(--r);background:#fff;padding:14px;display:grid;gap:6px;text-align:left;align-content:start;grid-template-rows:auto auto 1fr auto;position:relative}
-.pc>svg{width:100%;height:104px;margin-bottom:6px}.pc h3,.pc .nm{font-size:16px;font-weight:700;line-height:1.35}
+.pc>svg,.pc>img{width:100%;height:112px;margin-bottom:6px}.pc h3,.pc .nm{font-size:16px;font-weight:700;line-height:1.35}
 .pc .end{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:6px}.pc .end b{font-size:18px;letter-spacing:-.02em}
 .plus{width:46px;height:46px;flex:none;border:0;border-radius:16px;background:var(--acc);display:grid;place-items:center}.plus svg{width:20px;height:20px;stroke:#fff;stroke-width:2.6;fill:none;stroke-linecap:round;stroke-linejoin:round}.plus.has{background:var(--mint)}.plus.has svg{stroke:#17653A}
-.ban{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;background:var(--mint);border-radius:22px;padding:20px 12px 20px 22px;overflow:hidden}.ban h1{font-size:24px}.ban .pics{display:flex;align-items:end;margin-right:-6px}.ban .pics svg{width:78px;height:96px;margin-left:-22px}.ban .btn{margin-top:14px}.ban h1,.ban .btn{white-space:nowrap}
-@media(max-width:599px){.ban{padding:20px 14px 20px 20px}.ban h1{font-size:22px}.ban .pics{margin:0}.ban .pics svg{width:58px;height:80px;margin-left:-10px}.ban .pics svg:nth-child(2){display:none}}
-@media(max-width:359px){.ban .pics svg:first-child{display:none}}
+.ban{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;background:var(--mint);border-radius:22px;padding:20px 12px 20px 22px;overflow:hidden}.ban h1{font-size:24px}.ban .pics{display:flex;align-items:end;margin-right:-6px}.ban .pics img{width:150px;height:150px}.ban .btn{margin-top:14px}.ban h1,.ban .btn{white-space:nowrap}
+@media(max-width:599px){.ban{padding:16px 10px 16px 20px}.ban h1{font-size:22px}.ban .pics{margin:0}}
+@media(max-width:359px){.ban .pics img{width:96px;height:96px}}
 .srch{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;border:0;border-radius:16px;background:#F1F4F2;color:var(--mute);padding:0 16px;text-align:left}.srch svg{width:20px;height:20px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round}
-.cats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.cats button{border:1.5px solid var(--b);background:var(--a);border-radius:var(--r);padding:14px 10px;font-weight:700;display:grid;justify-items:center;gap:8px}.cats svg{width:84px;height:76px}.cats .on{border-width:3px;padding:12.5px 8.5px}
+.cats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.cats button{border:1.5px solid var(--b);background:var(--a);border-radius:var(--r);padding:14px 10px;font-weight:700;display:grid;justify-items:center;gap:8px}.cats img{width:100%;height:92px}.cats .on{border-width:3px;padding:12.5px 8.5px}
 .done{display:grid;justify-items:center;text-align:center;gap:14px;padding:32px 0}.done svg{width:220px;height:200px}
 .home{display:grid;gap:24px}.todo{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
 .kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.kpi b{display:block;font-size:22px;letter-spacing:-.02em}.kpi>div{padding:14px}
 /* 목록 */
 .item{display:grid;grid-template-columns:72px 1fr 20px;gap:14px;align-items:center;width:100%;text-align:left;background:#fff;border:0;border-bottom:1px solid var(--line);padding:14px 4px}.item .go{width:18px;height:18px;padding:0;background:none;fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.item>svg:first-child,.pic svg{width:72px;height:72px}
+.item>svg:first-child,.item>img,.pic svg,.pic img{width:72px;height:72px}
 .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px}.chips button{flex:none;min-height:44px;border-radius:22px;border:1px solid var(--line);background:#fff;padding:0 16px;font-weight:600;font-size:14px}.chips button.on{background:var(--acc);border-color:var(--acc);color:#fff}
 .facts{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px;margin:0}.facts dt{color:var(--mute)}.facts dd{margin:0;text-align:right;font-weight:600}
 
@@ -63,7 +64,7 @@ main{max-width:1240px;margin:auto;padding:8px 20px 110px}
 .drop{border:2px dashed #A9D6B9;border-radius:var(--r);padding:24px;text-align:center;display:grid;gap:12px;justify-items:center;background:#fff}
 .box{background:#F4F7F5;border-radius:12px;padding:14px;display:grid;gap:4px}
 .pl{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:10px 0}.pl .t{grid-column:1/-1;height:10px;border-radius:5px;background:var(--line);overflow:hidden}.pl .t i{display:block;height:100%;background:var(--leaf)}
-@media(min-width:600px){.pcs{grid-template-columns:repeat(3,minmax(0,1fr))}.cats{grid-template-columns:repeat(4,1fr)}.ban{padding:28px 32px}.ban h1{font-size:30px}.ban .pics svg{width:120px;height:140px;margin-left:-26px}.two4{grid-template-columns:repeat(3,1fr)}.orders{grid-template-columns:repeat(2,1fr);display:grid;gap:16px;align-items:start}}
+@media(min-width:600px){.pcs{grid-template-columns:repeat(3,minmax(0,1fr))}.cats{grid-template-columns:repeat(4,1fr)}.ban{padding:28px 32px}.ban h1{font-size:30px}.ban .pics img{width:210px;height:210px;margin:-10px 0}.two4{grid-template-columns:repeat(3,1fr)}.orders{grid-template-columns:repeat(2,1fr);display:grid;gap:16px;align-items:start}}
 @media(min-width:960px){
  .frame{display:grid;grid-template-columns:200px minmax(0,1fr);max-width:1240px;margin:auto}.top{grid-column:1/-1;width:100%}
  nav{position:sticky;top:16px;align-self:start;display:grid;grid-template-columns:1fr;background:none;box-shadow:none;gap:4px;padding:8px 0 0 20px}
@@ -92,7 +93,8 @@ const art={
  refill:'<path d="M24 94V32q26-10 52 0v62z" fill="#fff" stroke="#292B30" stroke-width="2"/><rect x="42" y="10" width="16" height="18" rx="3" fill="#F28C78"/><rect x="32" y="50" width="36" height="28" rx="6" fill="#FDEBE6"/><path d="M50 55c8 9 7 17 0 17s-8-8 0-17z" fill="#F28C78"/>',
  towel:'<path d="M22 24h44a12 12 0 0 1 12 12v58H34V36a6 6 0 0 0-12 0z" fill="#D9CDBB"/><path d="M34 76h44M34 83h44" stroke="#A3917A" stroke-width="3"/>',
  tablet:'<rect x="26" y="40" width="48" height="54" rx="8" fill="#fff" stroke="#292B30" stroke-width="2"/><rect x="24" y="26" width="52" height="16" rx="5" fill="#526477"/><circle cx="42" cy="80" r="7" fill="#E9E3F4"/><circle cx="57" cy="82" r="7" fill="#F6B7A8"/><circle cx="50" cy="68" r="7" fill="#FAD3C9"/>'};
-const pic=k=>`<svg viewBox="0 0 100 100" aria-hidden="true" preserveAspectRatio="xMidYMax meet">${art[k]}</svg>`;
+const photo=new Set(['banner','brush','bar','bag','loofah','wrap','soap','t-bath','t-kitchen','t-dish','t-bag']);
+const pic=k=>photo.has(k)?`<img src="img/${k}.webp" alt="">`:`<svg viewBox="0 0 100 100" aria-hidden="true" preserveAspectRatio="xMidYMax meet">${art[k]}</svg>`;
 /* 샘플 도매 상품 */
 const A={sup:'바른생활 도매',area:'출고지 1',merge:'y'},B={sup:'바른생활 도매',area:'출고지 2',merge:'y'},C={sup:'오늘의 소재',area:'출고지 7',merge:'n'};
 const mk=[
@@ -104,7 +106,7 @@ const mk=[
  {id:'p6',art:'refill',name:'리필형 주방 세제 1L',supply:4200,ship:3000,lic:1,...A,text:'에코 라이프를 위한 리필 세제입니다. 기존 용기에 부어 씁니다.'},
  {id:'p7',art:'towel',name:'삼베 샤워 타월',supply:3900,ship:3000,lic:0,...B,text:'삼베로 짠 샤워 타월입니다. 지속가능한 소재를 썼습니다.'},
  {id:'p8',art:'tablet',name:'고체 치약 60정',supply:5400,ship:3000,lic:1,...C,text:'씹어 쓰는 고체 치약입니다. 유리병에 담았습니다.'},
- {id:'p9',art:'bar',name:'고체 설거지 비누',supply:3100,ship:3000,lic:1,...A,text:'종이로 포장한 설거지 비누입니다.'}];
+ {id:'p9',art:'soap',name:'고체 설거지 비누',supply:3100,ship:3000,lic:1,...A,text:'종이로 포장한 설거지 비누입니다.'}];
 const reg={'샘플-101':['고체 샴푸바 80g','바른생활 도매',109],'샘플-102':['대나무 칫솔 4개입','바른생활 도매',39],'샘플-103':['리필형 주방 세제 5L 업소용','바른생활 도매',300],'샘플-104':['고체 설거지 비누','바른생활 도매',-12]};
 const cert=no=>{const r=reg[no];return r&&{no,name:r[0],co:r[1],end:day(r[2])}};
 const item=(m,price,x={})=>({...m,price,pack:0,fee:6,ad:300,ret:2,cert:null,certMode:'',proof:{},sale:0,at:'',...x});
@@ -137,11 +139,11 @@ V.home=()=>{const it=[...S.items].sort((a,b)=>b.sale-a.sale),t=[];
  const w=S.orders.filter(o=>o.step==0).length;t.unshift(S.sent?(w?[`발주할 상자 ${w}개가 있어요`,'공급사별 발주서가 준비됐어요.','orders','발주']:null):['오늘 주문 파일을 아직 안 올렸어요','엑셀을 올리면 공급사별로 나눠 드려요.','orders','올리기']);
  const L=t.filter(Boolean);
  return `<div class="home"><button class="srch" data-go="find"><svg viewBox="0 0 24 24" aria-hidden="true">${ic.find}</svg>도매 상품 찾기</button>
- <section class="ban"><div><h1>오늘 할 일<br>${L.length}가지가 있어요</h1><button class="btn main sm" data-go="${L[0]?L[0][2]:'find'}">${L[0]?'첫 번째 일 하기':'상품 찾기'}</button></div><div class="pics">${pic('bag')}${pic('refill')}${pic('loofah')}</div></section>
+ <section class="ban"><div><h1>오늘 할 일<br>${L.length}가지가 있어요</h1><button class="btn main sm" data-go="${L[0]?L[0][2]:'find'}">${L[0]?'첫 번째 일 하기':'상품 찾기'}</button></div><div class="pics">${pic('banner')}</div></section>
  <section class="tight" style="gap:12px"><div class="row sp"><h2 style="font-size:21px">내 상품</h2><button class="btn sm" data-go="goods" style="border:0;color:var(--acc);padding:0 4px">모두 보기</button></div><div class="pcs five">${it.slice(0,10).map(p=>`<button class="pc" data-go="goods-${p.id}">${pic(p.art)}<span class="nm">${esc(p.name)}</span><span><span class="st ${stat(p)[1]}">${p.sale||!lack(p).length?stat(p)[0]:'점검 필요'}</span></span><span class="end"><b class="num">${won(p.price)}</b></span></button>`).join('')}</div></section>
  <div class="home2 stack"><section class="card"><h2>오늘 할 일</h2><div style="margin-top:12px">${L.map(x=>`<div class="todo"><div><b>${esc(x[0])}</b><p class="mute">${esc(x[1])}</p></div><button class="btn sm" data-go="${x[2]}">${x[3]}</button></div>`).join('')||'<p class="mute">할 일을 모두 끝냈어요.</p>'}</div></section>
  <section class="kpi"><div class="card"><span class="mute">판매 중</span><b>${S.items.filter(p=>p.sale).length}개</b></div><div class="card"><span class="mute">점검 중</span><b>${S.items.filter(p=>!p.sale).length}개</b></div><div class="card"><span class="mute">보낼 상자</span><b>${w}개</b></div></section></div></div>`};
-const CT=[['욕실','towel','#E9F6EE','#A9D6B9',['p1','p2','p7','p8']],['주방','wrap','#FEF3E4','#F5CB98',['p3','p6']],['설거지','loofah','#FDEBE8','#F3B9B0',['p5','p9']],['장보기','bag','#F1ECFA','#CDBDEB',['p4']]];
+const CT=[['욕실','t-bath','#E9F6EE','#A9D6B9',['p1','p2','p7','p8']],['주방','t-kitchen','#FEF3E4','#F5CB98',['p3','p6']],['설거지','t-dish','#FDEBE8','#F3B9B0',['p5','p9']],['장보기','t-bag','#F1ECFA','#CDBDEB',['p4']]];
 V.find=()=>`<div class="stack"><h1>도매 상품 찾기</h1><label>상품 이름<input id="q" type="search" value="${esc(S.q)}" placeholder="예: 칫솔, 비누, 세제"></label>
  <div class="cats">${CT.map(c=>`<button data-cat="${c[0]}" aria-pressed="${S.cat==c[0]}" class="${S.cat==c[0]?'on':''}" style="--a:${c[2]};--b:${c[3]}">${pic(c[1])}${c[0]}</button>`).join('')}</div>
  <div class="row sp"><h2 style="font-size:21px">${S.cat||'전체'} 상품</h2>${S.cat?'<button class="btn sm" data-cat="">전체 보기</button>':''}</div><div id="res" class="pcs">${V.res()}</div><p class="mute">담으면 이름, 공급가, 배송비, 출고지, 상세 글이 자동으로 채워져요.</p></div>`;
