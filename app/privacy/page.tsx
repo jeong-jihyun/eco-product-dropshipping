@@ -1,0 +1,4 @@
+import type { Metadata } from "next";
+export const metadata: Metadata = { title: "개인정보 안내" };
+const ROWS = [["저장하는 것", "로그인한 서비스 이름, 별명, 알아볼 수 없게 바꾼 회원 번호, 가게 이름과 기준, 담은 상품과 가격"], ["저장하지 않는 것", "비밀번호, 이메일, 전화번호, 카드·계좌 번호"], ["쓰는 곳", "로그인한 사람에게 본인의 상품과 가게 정보를 보여 주는 데만 써요."], ["보관 기간", "탈퇴할 때까지예요. 내 정보에서 탈퇴하면 바로 지워요. 로그인은 90일 뒤에 끝나요."], ["보관 장소", "Google Firebase에 저장하고, 화면은 Vercel에서 보여 줘요."]];
+export default function Privacy() { return <div className="stack" style={{ maxWidth: 680 }}><h1>개인정보를 이렇게 다뤄요</h1>{ROWS.map(([t, d]) => <section key={t} className="card tight"><h2>{t}</h2><p>{d}</p></section>)}</div>; }

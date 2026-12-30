@@ -1,0 +1,10 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { leave } from "@/app/actions";
+import Submit from "@/components/Submit";
+import { requireUser } from "@/lib/session";
+export const metadata: Metadata = { title: "탈퇴" };
+export default async function Leave({ searchParams }: { searchParams: Promise<{ e?: string }> }) {
+  await requireUser("/my/leave");
+  return <form action={leave} className="card stack narrow"><h1>탈퇴할까요?</h1><p>담은 상품, 가격, 가게 정보, 로그인 기록을 바로 지워요. 되돌릴 수 없어요.</p>{(await searchParams).e && <p className="note bad" role="alert">아래 확인란을 먼저 눌러 주세요.</p>}<label className="check"><input type="checkbox" name="agree" />모두 지워지는 것을 확인했어요</label><div className="row"><Submit className="btn danger" busy="지우는 중">탈퇴하고 모두 지우기</Submit><Link href="/my" className="btn">그만두기</Link></div></form>;
+}

@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { calc, firstPrice, readNumber, readPrice } from "../lib/calc.ts";
+import { CATALOG, search } from "../lib/catalog.ts";
+const P = { price: 14000, supply: 6800, ship: 3000, pack: 0, fee: 6, ad: 300, ret: 2 };
+test("한 개 이익: 14,000 - 6,800 - 3,000 - 840 - 300 - 280 = 2,780", () => { const c = calc(P, 15); assert.equal(c.gain, 2780); assert.equal(c.rate.toFixed(1), "19.9"); assert.equal(c.ok, true); });
+test("추천 판매가로 올리면 기준을 넘고, 100원 낮추면 못 넘는다", () => { for (const min of [0, 15, 40]) { const need = calc({ ...P, price: 100 }, min).need!; assert.ok(calc({ ...P, price: need }, min).rate >= min - 0.01); assert.ok(calc({ ...P, price: need - 100 }, min).rate < min); } });
+test("비율이 100%를 넘으면 추천 판매가가 없다", () => assert.equal(calc({ ...P, fee: 50, ret: 50 }, 15).need, null));
+test("담을 때 정한 첫 판매가는 기본 기준 15%를 넘는다", () => CATALOG.forEach((m) => assert.ok(calc(firstPrice(m.supply, m.ship), 15).ok, m.name)));
+test("숫자 칸: 쉼표는 되고 빈칸·글자·음수·소수·범위 밖은 안 된다", () => { assert.deepEqual(readNumber("14,000", "판매가", 1e7, true), { n: 14000 }); for (const v of ["", "abc", "-1", "1.5", "99999999", "1e5"]) assert.ok("error" in readNumber(v, "판매가", 1e7, true), v); assert.deepEqual(readNumber("5.5", "수수료", 50, false), { n: 5.5 }); });
+test("잘못된 칸이 여럿이면 이유를 모두 알려 준다", () => assert.deepEqual(Object.keys(readPrice((k) => (k === "price" || k === "fee" ? "" : "0")).errors), ["price", "fee"]));
+test("찾기: 띄어쓰기를 무시하고 분류와 함께 거른다", () => { assert.equal(search("설거지비누", "")[0].id, "p9"); assert.equal(search("", "욕실").length, 2); assert.equal(search("비누", "욕실").length, 0); });
