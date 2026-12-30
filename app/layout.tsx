@@ -12,7 +12,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
   const u = loginReady() ? await currentUser().catch(() => null) : null;
   return (
     <html lang="ko"><body><div className="frame">
-      <header className="top"><Link href="/" className="brand"><img src="/icon.svg" width={28} height={28} alt="" />초록선반</Link>{u ? <Link href="/my" className="btn sm">내 정보</Link> : <Link href="/login" className="btn sm soft">로그인</Link>}</header>
+      <header className="top"><Link href="/" className="brand" aria-label="GREENSHELF 초록선반 홈"><img src="/icon.svg" width={30} height={30} alt="" /><span lang="en">GREEN<b>SHELF</b></span></Link>{u ? <Link href="/my" className="btn sm">내 정보</Link> : <Link href="/login" className="btn sm soft">로그인</Link>}</header>
       <Nav /><main>{children}</main>
     </div></body></html>
   );

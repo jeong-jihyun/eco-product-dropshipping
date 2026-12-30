@@ -22,7 +22,7 @@ input[aria-invalid=true]{border-color:var(--bad)}
 
 /* 틀 */
 .top{display:flex;align-items:center;justify-content:space-between;height:64px;padding:0 var(--side);max-width:1240px;margin:auto}
-.brand{display:flex;align-items:center;gap:8px;min-height:44px;font-size:21px;font-weight:800;letter-spacing:-.03em;color:var(--acc)}
+.brand{display:flex;align-items:center;gap:8px;min-height:44px;font-size:20px;font-weight:900;letter-spacing:.01em;color:var(--acc);white-space:nowrap}.brand b{font-weight:900;color:var(--ink)}
 .nav{position:fixed;inset:auto 0 0;z-index:5;display:grid;grid-template-columns:repeat(5,1fr);background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -6px 24px #1b1f1d14;padding-bottom:env(safe-area-inset-bottom)}
 .nav a{display:grid;justify-items:center;align-content:center;gap:4px;min-height:64px;font-size:13px;font-weight:600;color:var(--mute)}
 .nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
