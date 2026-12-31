@@ -1,11 +1,13 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { firstPrice, type Price } from "./calc";
+import { MAX_TOTAL, type Cert, type CertFile } from "./cert";
 import { db, type Row } from "./db";
+import { dropFiles, saveFile } from "./files";
 import type { Detail } from "./wholesale-read";
 
 export type Shop = { shop: string; alertDays: number; minMargin: number };
 export type User = Shop & { id: string; name: string; provider: string };
-export type Product = Price & { id: string; name: string; img: string; supplier: string; area: string; merge: boolean | "y" | "n" | "c"; createdAt: string; shipType?: string; photoOk?: boolean; minResale?: number; unit?: number };
+export type Product = Price & { id: string; name: string; img: string; supplier: string; area: string; merge: boolean | "y" | "n" | "c"; createdAt: string; shipType?: string; photoOk?: boolean; minResale?: number; unit?: number; cert?: Cert | null; certFile?: CertFile | null };
 export const NEW_SHOP: Shop = { shop: "내 가게", alertDays: 90, minMargin: 15 };
 const now = () => new Date().toISOString();
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
@@ -39,7 +41,35 @@ export async function addProduct(uid: string, m: Detail) {
   return true;
 }
 export const savePrice = async (uid: string, id: string, p: Price) => isProductId(id) && db.update(`${mine(uid)}/${id}`, { ...p, updatedAt: now() });
-export async function removeProduct(uid: string, id: string) { if (isProductId(id)) await db.del(`${mine(uid)}/${id}`); }
+export const saveCert = async (uid: string, id: string, cert: Cert | null) => isProductId(id) && db.update(`${mine(uid)}/${id}`, { cert, updatedAt: now() });
+/** 파일은 상품 기록이 바뀐 뒤에 지운다. 지우기에 실패해도 화면은 이어지고 기록만 남긴다. */
+const drop = (paths: string[]) => dropFiles(paths).catch((e) => console.error("dropFiles", paths.length, e instanceof Error ? e.message : e));
+export async function saveCertFile(uid: string, id: string, body: Buffer, kind: { ext: string; type: string }, name: string): Promise<"ok" | "gone" | "full"> {
+  const list = await listProducts(uid), p = list.find((x) => x.id === id);
+  if (!p) return "gone";
+  if (list.reduce((a, x) => a + (x.id === id ? 0 : x.certFile?.size ?? 0), body.length) > MAX_TOTAL) return "full";
+  const path = `certs/${uid}/${id}/${randomUUID()}.${kind.ext}`;
+  await saveFile(path, body, kind.type);
+  const ok = await db.update(`${mine(uid)}/${id}`, { certFile: { path, name, type: kind.type, size: body.length }, updatedAt: now() }).catch(async (e) => { await drop([path]); throw e; });
+  if (!ok) { await drop([path]); return "gone"; }
+  if (p.certFile) await drop([p.certFile.path]);
+  return "ok";
+}
+export async function removeCertFile(uid: string, id: string) {
+  const p = await getProduct(uid, id);
+  if (!p?.certFile) return;
+  await db.update(`${mine(uid)}/${id}`, { certFile: null, updatedAt: now() });
+  await drop([p.certFile.path]);
+}
+export async function removeProduct(uid: string, id: string) {
+  const p = await getProduct(uid, id);
+  if (!p) return;
+  await db.del(`${mine(uid)}/${id}`);
+  if (p.certFile) await drop([p.certFile.path]);
+}
 export const saveShop = (uid: string, s: Shop) => db.update(`users/${uid}`, { ...s });
-/** 탈퇴: 상품, 가게 정보, 모든 기기의 로그인 기록을 지운다. */
-export async function deleteAccount(uid: string) { await db.delWhere("sessions", "uid", uid); await db.delTree(`users/${uid}`); }
+/** 탈퇴: 인증서 파일, 상품, 가게 정보, 모든 기기의 로그인 기록을 지운다. 파일을 못 지우면 멈춰서 다시 할 수 있게 한다. */
+export async function deleteAccount(uid: string) {
+  await dropFiles((await listProducts(uid)).flatMap((p) => p.certFile ? [p.certFile.path] : []));
+  await db.delWhere("sessions", "uid", uid); await db.delTree(`users/${uid}`);
+}

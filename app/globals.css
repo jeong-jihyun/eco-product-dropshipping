@@ -13,7 +13,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 .btn.main{background:var(--acc);border-color:var(--acc);color:#fff}.btn.soft{background:var(--mint);border-color:var(--mint);color:var(--deep)}.btn.danger{background:var(--bad);border-color:var(--bad);color:#fff}.btn.sm{min-height:44px;border-radius:14px;padding:0 16px;font-size:15px}.btn.wide{width:100%}
 .btn:disabled{opacity:.55;cursor:progress}
 .btn.kakao{background:#FEE500;border-color:#FEE500;color:#191600}.btn.naver{background:#fff}.btn.google{background:#fff}
-.st{display:inline-block;border-radius:8px;padding:2px 8px;font-size:13px;font-weight:700;background:var(--mint);color:var(--deep);white-space:nowrap}.st.warn{background:var(--warnbg);color:var(--warn)}.st.bad{background:var(--badbg);color:var(--bad)}
+.st{display:inline-block;border-radius:8px;padding:2px 8px;font-size:13px;font-weight:700;background:var(--mint);color:var(--deep);white-space:nowrap}.st.warn{background:var(--warnbg);color:var(--warn)}.st.bad{background:var(--badbg);color:var(--bad)}.st.plain{background:var(--field);color:var(--mute)}
 label{display:block;font-size:14px;font-weight:600}
 input:not([type=checkbox]){display:block;width:100%;min-height:50px;margin-top:4px;border:1px solid transparent;border-radius:14px;background:var(--field);padding:10px 14px;font-size:16px;font-weight:400}
 input[aria-invalid=true]{border-color:var(--bad)}
@@ -62,6 +62,11 @@ main{max-width:1240px;margin:auto;padding:8px var(--side) calc(104px + env(safe-
 .empty{display:grid;justify-items:center;text-align:center;gap:14px;padding:32px 0}.empty img{width:180px;height:150px}
 .check{display:flex;gap:12px;align-items:center;font-size:16px;min-height:44px}.check input{width:24px;height:24px;flex:none;accent-color:var(--acc)}
 .foot{display:flex;gap:16px;flex-wrap:wrap;margin-top:32px;font-size:14px;color:var(--mute)}.foot a{min-height:44px;display:inline-flex;align-items:center;text-decoration:underline}
+
+/* 인증 */
+.picks{display:grid;border-top:1px solid var(--line)}.picks>form{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding:12px 0}
+summary{cursor:pointer;font-weight:700;color:var(--acc);min-height:44px;display:flex;align-items:center}summary::-webkit-details-marker{display:none}summary::after{content:"";width:8px;height:8px;margin-left:8px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}details[open]>summary::after{transform:rotate(225deg) translate(-2px,-2px)}
+input[type=file]{padding:8px 10px;font-size:14px}input::file-selector-button{font:inherit;font-weight:700;border:0;border-radius:10px;background:#fff;min-height:34px;padding:0 12px;margin-right:10px}
 
 /* 아주 좁은 폰·접은 폴더블 */
 @media (max-width:359px){:root{--side:16px}.ban img{width:96px;height:96px}.pc{padding:12px}.title{grid-template-columns:72px 1fr}.title img{width:72px;height:72px}}

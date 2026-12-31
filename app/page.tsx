@@ -2,6 +2,7 @@ import Link from "next/link";
 import Icon from "@/components/Icon";
 import ItemCard from "@/components/ItemCard";
 import { calc, won } from "@/lib/calc";
+import { certState } from "@/lib/cert";
 import { src } from "@/lib/img";
 import { currentUser } from "@/lib/session";
 import { listProducts } from "@/lib/store";
@@ -16,12 +17,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
       <Link href="/privacy" className="link">개인정보를 어떻게 다루나요?</Link>
     </div>);
   const list = await listProducts(u.id), low = list.filter((p) => !calc(p, u.minMargin).ok);
+  const todo = list.flatMap((p) => { const s = certState(p.cert, u.alertDays); return s.todo ? [{ p, s }] : []; }).sort((a, b) => (a.s.tone === "bad" ? 0 : 1) - (b.s.tone === "bad" ? 0 : 1) || (a.p.cert?.end ?? "").localeCompare(b.p.cert?.end ?? ""));
   return (
     <div className="home">
       <Link href="/find" className="srch"><Icon name="find" />도매 상품 찾기</Link>
       <section className="ban"><div>{!list.length ? <><h1>{u.shop}의<br />첫 상품을 담아요</h1><Link href="/find" className="btn main sm">상품 찾기</Link></>
         : low.length ? <><h1>이익이 낮은 상품<br />{low.length}개가 있어요</h1><Link href={`/goods/${low[0].id}`} className="btn main sm">가격 고치기</Link></>
         : <><h1>상품 {list.length}개 모두<br />이익 기준을 넘어요</h1><Link href="/find" className="btn main sm">상품 더 찾기</Link></>}</div><img src="/img/banner.webp" alt="" /></section>
+      {todo.length > 0 && <section><h2>확인할 인증 {todo.length}개</h2>{todo.slice(0, 5).map(({ p, s }) => <Link key={p.id} href={`/goods/${p.id}#cert`} className="item"><img src={src(p.img)} alt="" referrerPolicy="no-referrer" /><span className="tight" style={{ gap: 4 }}><b>{p.name}</b><span><span className={`st ${s.tone}`}>{s.label}</span></span><span className="mute">{s.todo}</span></span><Icon name="go" /></Link>)}{todo.length > 5 && <Link href="/goods" className="link">모두 보기</Link>}</section>}
       {list.length > 0 && <section className="stack"><div className="row between"><h2>내 상품</h2><Link href="/goods" className="link">모두 보기</Link></div>
         <div className="pcs">{list.slice(0, 8).map((p) => { const c = calc(p, u.minMargin); return <Link key={p.id} href={`/goods/${p.id}`} className="pc"><img src={src(p.img)} alt="" referrerPolicy="no-referrer" /><h3>{p.name}</h3><div><span className={`st ${c.ok ? "" : "bad"}`}>이익률 {c.rate.toFixed(0)}%</span></div><div className="end num"><b>{won(p.price)}</b></div></Link>; })}</div></section>}
       <Shelf have={list.map((p) => p.id)} />

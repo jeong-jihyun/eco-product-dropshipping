@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { removeProduct } from "@/app/actions";
+import CertCard from "@/components/CertCard";
 import PriceForm from "@/components/PriceForm";
 import Submit from "@/components/Submit";
 import { won } from "@/lib/calc";
+import { certState } from "@/lib/cert";
 import { src } from "@/lib/img";
 import { requireUser } from "@/lib/session";
 import { getProduct, isProductId } from "@/lib/store";
@@ -25,11 +27,12 @@ export default async function Detail({ params, searchParams }: { params: Promise
       <div className="title"><img src={src(p.img)} alt="" referrerPolicy="no-referrer" /><div><h1>{p.name}</h1><p className="mute">{p.supplier}</p></div></div>
       <div className="side stack"><PriceForm id={p.id} price={p} min={u.minMargin} floor={p.minResale} />
         <div className="stack">
+          <CertCard id={p.id} name={p.name} supplier={p.supplier} cert={p.cert ?? null} file={p.certFile ?? null} state={certState(p.cert, u.alertDays)} />
           <section className="card tight"><h2>공급 조건</h2><dl className="facts"><dt>공급사</dt><dd>{p.supplier}</dd>{p.shipType && <><dt>배송비 방식</dt><dd>{p.shipType}</dd></>}<dt>묶음배송</dt><dd>{p.merge === "c" ? "조건이 맞으면 가능" : p.merge === "y" || p.merge === true ? "가능" : "안 됨"}</dd>{real && <><dt>상세 사진 쓰기</dt><dd>{p.photoOk ? "허용" : "허용 안 함"}</dd><dt>최저 판매가</dt><dd>{p.minResale ? won(p.minResale) : "정해진 값 없음"}</dd>{(p.unit ?? 1) > 1 && <><dt>주문 단위</dt><dd>{p.unit}개씩</dd></>}</>}</dl>
             {real && !p.photoOk && <p className="note warn">이 공급사는 상세 사진을 다른 곳에 쓰는 것을 허용하지 않아요. 판매처에 올릴 사진은 직접 찍어 주세요.</p>}
             {real && <a className="btn sm" style={{ justifySelf: "start" }} href={`https://domeme.domeggook.com/s/${id.slice(1)}`} target="_blank" rel="noreferrer">도매매에서 보기</a>}</section>
-          <section className="card tight"><h2>다음 단계에 열려요</h2><p>환경표지 인증 확인은 3단계, 상세페이지 문구 점검과 판매 승인은 4단계에 들어갑니다.</p></section>
-          <section className="card tight" id="remove"><h2>선반에서 빼기</h2>{sp.del ? <><p>이 상품과 저장한 가격을 지울까요? 되돌릴 수 없어요.</p><form action={removeProduct} className="row"><input type="hidden" name="id" value={p.id} /><Submit className="btn danger" busy="빼는 중">지우기</Submit><Link href={`/goods/${p.id}`} scroll={false} className="btn">그만두기</Link></form></> : <><p className="mute">저장한 가격도 함께 지워져요.</p><Link href={`/goods/${p.id}?del=1#remove`} className="btn sm" style={{ justifySelf: "start" }}>이 상품 빼기</Link></>}</section>
+          <section className="card tight"><h2>다음 단계에 열려요</h2><p>상세페이지 문구 점검과 판매 승인은 4단계에 들어갑니다.</p></section>
+          <section className="card tight" id="remove"><h2>선반에서 빼기</h2>{sp.del ? <><p>이 상품과 저장한 가격, 인증 기록, 인증서 파일을 지울까요? 되돌릴 수 없어요.</p><form action={removeProduct} className="row"><input type="hidden" name="id" value={p.id} /><Submit className="btn danger" busy="빼는 중">지우기</Submit><Link href={`/goods/${p.id}`} scroll={false} className="btn">그만두기</Link></form></> : <><p className="mute">저장한 가격과 인증서도 함께 지워져요.</p><Link href={`/goods/${p.id}?del=1#remove`} className="btn sm" style={{ justifySelf: "start" }}>이 상품 빼기</Link></>}</section>
         </div></div>
     </div>);
 }
