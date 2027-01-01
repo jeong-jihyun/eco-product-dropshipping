@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { del, get, put } from "@vercel/blob";
+import { del, get, list, put } from "@vercel/blob";
 /** 인증서 보관함. 실제 사이트는 Vercel Blob(비공개), 내 컴퓨터 시험은 폴더를 쓴다. */
 const dir = !process.env.VERCEL && process.env.LOCAL_STORE ? process.env.LOCAL_STORE + ".files" : null;
 export const filesReady = () => !!(dir || process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID);
@@ -17,4 +17,9 @@ export async function dropFiles(paths: string[]) {
   if (!paths.length) return;
   if (dir) { for (const p of paths) rmSync(join(dir, p), { force: true }); return; }
   await del(paths);
+}
+export async function checkFiles() {
+  if (!filesReady()) return "no-key";
+  if (dir) return "ok";
+  try { await list({ limit: 1 }); return "ok"; } catch (e) { console.error("checkFiles", e instanceof Error ? e.message.slice(0, 200) : ""); return "error"; }
 }
