@@ -13,6 +13,7 @@ export default function ListCard({ id, text, price, photo, photoOk, listed }: P)
     <p>{listed ? "판매처에 올린 상품입니다. 글이나 가격을 바꾸면 판매처의 내용도 동일하게 수정하십시오." : "초록선반에서는 상품이 판매되지 않습니다. 스마트스토어 등 판매처에 아래 내용을 직접 등록하십시오."}</p>
     <CopyButton text={text} label="판매 글 복사" done="글을 복사했습니다. 판매처에 붙여 넣으십시오." /><CopyButton text={String(price)} label={`판매가 ${won(price)} 복사`} done="판매가를 복사했습니다." />
     {photoOk ? photo && <a className="btn wide" href={photo} target="_blank" rel="noreferrer">상품 사진 열기</a> : <p className="note warn">공급사가 사진 사용을 허용하지 않았습니다. 직접 촬영한 사진을 사용하십시오.</p>}
+    {photoOk && <p className="mute">설명 사진은 위쪽 &apos;공급사가 등록한 제품 정보와 설명&apos;에서 열 수 있습니다.</p>}
     {!listed && <form action={run}><input type="hidden" name="id" value={id} /><Submit className="btn main wide" busy="저장하는 중">판매처에 올렸습니다</Submit></form>}
     {r.error && <p className="note bad" role="alert">{r.error}</p>}</section>;
 }

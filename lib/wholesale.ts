@@ -25,7 +25,7 @@ const list = unstable_cache(async (kw: string, size: number, page: number): Prom
   const raw = d.list?.item ?? [];
   return { items: (Array.isArray(raw) ? raw : [raw]).map(toItem).filter((x): x is Item => !!x), total: Number(d.header.numberOfItems) || 0 };
 }, ["domeme-list-1"], { revalidate: 6 * 3600 });
-const view = unstable_cache(async (no: string): Promise<Detail | null> => { const raw = await call({ ver: "4.5", mode: "getItemView", no }), d = toDetail(raw); return d && { ...d, info: readInfo(raw) }; }, ["domeme-view-2"], { revalidate: 1800 });
+const view = unstable_cache(async (no: string): Promise<Detail | null> => { const raw = await call({ ver: "4.5", mode: "getItemView", no }), d = toDetail(raw); return d && { ...d, info: readInfo(raw) }; }, ["domeme-view-3"], { revalidate: 1800 });
 
 export const CATS = [
   { name: "욕실", img: "t-bath", tone: "mint", words: ["고체샴푸", "대나무칫솔", "샴푸바", "삼베타월"] },
@@ -48,7 +48,6 @@ export const detail = (id: string) => isWholesaleId(id) ? view(id.slice(1)) : Pr
 /** 연결 점검용. 실제 상품 하나의 설명이 글자와 사진으로 얼마나 오는지 개수만 센다. */
 export async function checkInfo() {
   if (!wholesaleReady()) return "no-key";
-  try { const first = (await list("천연수세미", 40, 1)).items.slice(0, 3); // 임시: 실제 글 모양 확인
-    for (const kw of ["천연수세미", "에코백", "고체샴푸"]) for (const x of (await list(kw, 40, 1)).items.slice(0, 3)) { const raw = await call({ ver: "4.5", mode: "getItemView", no: x.id.slice(1) }), i = readInfo(raw), h = String(raw?.desc?.contents?.item ?? ""); console.info("견본", JSON.stringify({ n: x.name.slice(0, 30), f: i.facts, t: i.text.slice(0, 400), m: i.memo, l: i.license, img: [...h.matchAll(/src=["']?https?:\/\/([^/"']+)/gi)].map((m) => m[1]).slice(0, 4), h: h.slice(0, 250) })); } return (await Promise.all(first.map((x) => detail(x.id)))).map((d) => d ? `정보${d.info.facts.length} 글자${d.info.text.length} 사진${d.info.photos.length}/${d.info.shots} ${d.photoOk ? "허용" : "불가"}` : "없음"); }
+  try { const first = (await list("천연수세미", 40, 1)).items.slice(0, 3); return (await Promise.all(first.map((x) => detail(x.id)))).map((d) => d ? `정보${d.info.facts.length} 글자${d.info.text.length} 사진${d.info.photos.length}/${d.info.shots} ${d.photoOk ? "허용" : "불가"}` : "없음"); }
   catch (e) { console.error("checkInfo", e instanceof Error ? e.message : e); return "error"; }
 }
