@@ -63,6 +63,9 @@ main{max-width:1240px;margin:auto;padding:8px var(--side) calc(104px + env(safe-
 .check{display:flex;gap:12px;align-items:center;font-size:16px;min-height:44px}.check input{width:24px;height:24px;flex:none;accent-color:var(--acc)}
 .foot{display:flex;gap:16px;flex-wrap:wrap;margin-top:32px;font-size:14px;color:var(--mute)}.foot a{min-height:44px;display:inline-flex;align-items:center;text-decoration:underline}
 
+/* #위치 링크로 바로 온 칸은 테두리로 알려 준다 */
+.card{scroll-margin-top:16px}.card:target{outline:3px solid #d9480f;outline-offset:3px}
+
 /* 인증 */
 .picks{display:grid;border-top:1px solid var(--line)}.picks>form{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding:12px 0}
 summary{cursor:pointer;font-weight:700;color:var(--acc);min-height:44px;display:flex;align-items:center}summary::-webkit-details-marker{display:none}summary::after{content:"";width:8px;height:8px;margin-left:8px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}details[open]>summary::after{transform:rotate(225deg) translate(-2px,-2px)}
