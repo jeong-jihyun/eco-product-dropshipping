@@ -2,11 +2,12 @@
 import { useActionState } from "react";
 import { approveSale, stopSale, type Result } from "@/app/actions";
 import type { Approval, Log, Point, saleState } from "@/lib/sale";
+import { safe } from "@/lib/safe";
 import Submit from "./Submit";
 const when = (s: string) => new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", year: "numeric", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(s));
 type P = { id: string; seen: string; state: ReturnType<typeof saleState>; points: Point[]; approval: Approval | null; log: Log[] };
 export default function SaleCard({ id, seen, state: s, points, approval, log }: P) {
-  const [r, run] = useActionState<Result, FormData>(async (x, f) => f.get("do") === "stop" ? stopSale(x, f) : approveSale(x, f), {});
+  const [r, run] = useActionState<Result, FormData>(safe(async (x, f) => f.get("do") === "stop" ? stopSale(x, f) : approveSale(x, f)), {});
   return <section className="card stack" id="sale"><div className="row between"><h2>판매 승인</h2><span className={`st ${s.tone}`}>{s.label}</span></div>
     {s.step === "again" && <p className="note bad">{approval ? "승인한 뒤에 기준에 맞지 않게 됐어요. 판매를 멈추거나 아래를 고쳐 주세요." : "승인한 뒤에 내용이 바뀌어 승인을 풀었어요. 다시 보고 승인해 주세요."}</p>}
     <div className="points">{points.map((p) => <a key={p.name} href={p.to}><b>{p.name}</b><span className="mute">{p.say}</span><span className={`st ${p.ok ? "" : "warn"}`}>{p.ok ? "확인" : "남음"}</span></a>)}</div>

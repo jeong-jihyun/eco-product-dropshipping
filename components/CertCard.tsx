@@ -2,6 +2,7 @@
 import { useActionState, useRef, useState, type ReactNode } from "react";
 import { dropCertFile, lookCert, markCert, pickCert, recheckCert, uploadCert, writeCert, writeEnd, type Look, type Result } from "@/app/actions";
 import type { Cert, CertFile, State } from "@/lib/cert";
+import { safe } from "@/lib/safe";
 import Submit from "./Submit";
 type P = { id: string; name: string; supplier: string; cert: Cert | null; file: CertFile | null; state: State };
 const Say = ({ r }: { r: Result }) => <>{r.error && <p className="note bad" role="alert">{r.error}</p>}{r.ok && <p className="note" role="status">{r.ok}</p>}</>;
@@ -15,11 +16,11 @@ export default function CertCard(p: P) {
     <Paper {...p} /></section>;
 }
 function Mark({ id, mode, q = "", children }: { id: string; mode: string; q?: string; children: ReactNode }) {
-  const [r, run] = useActionState<Result, FormData>(markCert, {});
+  const [r, run] = useActionState<Result, FormData>(safe(markCert), {});
   return <form action={run}><input type="hidden" name="id" value={id} /><input type="hidden" name="mode" value={mode} /><input type="hidden" name="q" value={q} /><Submit className="btn sm" busy="바꾸는 중">{children}</Submit>{r.error && <Say r={r} />}</form>;
 }
 function Find(p: P) {
-  const [look, run] = useActionState<Look, FormData>(lookCert, {}), [q, setQ] = useState(""), [picked, pick] = useActionState<Result, FormData>(pickCert, {});
+  const [look, run] = useActionState<Look, FormData>(safe(lookCert), {}), [q, setQ] = useState(""), [picked, pick] = useActionState<Result, FormData>(safe(pickCert), {});
   return <>
     <form action={run} className="find"><input type="hidden" name="id" value={p.id} /><label>인증번호나 제품 이름<input name="q" value={q} onChange={(e) => setQ(e.target.value)} maxLength={60} autoComplete="off" placeholder="공급사가 알려 준 번호" /></label><Submit busy="조회 중">조회</Submit></form>
     {look.error && <p className="note warn" role="alert">{look.error}</p>}
@@ -33,12 +34,12 @@ function Find(p: P) {
     <Write id={p.id} /><Mark id={p.id} mode="none">인증 없이 팔기</Mark></>;
 }
 function Write({ id }: { id: string }) {
-  const [r, run] = useActionState<Result, FormData>(writeCert, {}), [v, setV] = useState({ no: "", name: "", company: "", end: "" });
+  const [r, run] = useActionState<Result, FormData>(safe(writeCert), {}), [v, setV] = useState({ no: "", name: "", company: "", end: "" });
   const field = (k: keyof typeof v, label: string, type = "text") => <label>{label}<input name={k} type={type} value={v[k]} maxLength={type === "text" ? 100 : undefined} autoComplete="off" aria-invalid={!!r.errors?.[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} />{r.errors?.[k] && <span className="err">{r.errors[k]}</span>}</label>;
   return <details><summary>인증서 보고 직접 적기</summary><form action={run} className="stack"><input type="hidden" name="id" value={id} /><p className="mute">직접 적은 인증은 &apos;인증 확인됨&apos;으로 표시하지 않아요.</p>{field("no", "인증번호")}{field("name", "인증서의 제품 이름")}{field("company", "인증 업체(선택)")}{field("end", "인증 종료일", "date")}<Say r={r} /><Submit busy="저장하는 중">인증 저장</Submit></form></details>;
 }
 function Has({ id, name, state, c }: P & { c: Cert }) {
-  const [re, again] = useActionState<Result, FormData>(recheckCert, {}), [en, saveEnd] = useActionState<Result, FormData>(writeEnd, {}), [copied, setCopied] = useState("");
+  const [re, again] = useActionState<Result, FormData>(safe(recheckCert), {}), [en, saveEnd] = useActionState<Result, FormData>(safe(writeEnd), {}), [copied, setCopied] = useState("");
   const text = `안녕하세요. ${name} 상품의 환경표지 인증(${c.no})${c.end ? `이 ${date(c.end)}에 끝나는 것으로 되어 있습니다` : "의 종료일을 확인하고 있습니다"}. 최신 인증서를 보내 주시겠어요?`;
   return <><dl className="facts"><dt>인증번호</dt><dd>{c.no || "조회된 번호 없음"}</dd><dt>제품</dt><dd>{[c.name, c.model].filter(Boolean).join(", ")}</dd>{c.company && <><dt>업체</dt><dd>{c.company}</dd></>}{c.end && <><dt>종료일</dt><dd>{date(c.end)}{c.by === "api" && c.endBy === "me" && " (직접 입력)"}</dd></>}{c.checkedAt && <><dt>확인한 날</dt><dd>{date(new Date(Date.parse(c.checkedAt) + 9 * 36e5).toISOString().slice(0, 10))}</dd></>}</dl>
     {state.todo && <p className={`note ${state.tone}`}>{state.todo}</p>}
@@ -64,7 +65,7 @@ function Paper({ id, file }: P) {
     const small = await shrink(one); if (small.size > 4 * 1024 * 1024) return { error: "파일이 4MB보다 커요. 더 작은 파일로 올려 주세요." };
     f.set("file", small); try { const r = await uploadCert(s, f); if (r.ok && box.current) box.current.value = ""; return r; } catch { return { error: "파일을 올리지 못했어요. 인터넷 연결을 확인하고 다시 올려 주세요." }; }
   }, {});
-  const [gone, drop] = useActionState<Result, FormData>(dropCertFile, {}), [ask, setAsk] = useState(false), [last, setLast] = useState<"up" | "gone">("up");
+  const [gone, drop] = useActionState<Result, FormData>(safe(dropCertFile), {}), [ask, setAsk] = useState(false), [last, setLast] = useState<"up" | "gone">("up");
   return <div className="stack" style={{ borderTop: "1px solid var(--line)", paddingTop: 16 }}><h3>인증서 파일</h3>
     {file ? <><p>{file.name} <span className="mute">{file.size > 1e6 ? `${(file.size / 1048576).toFixed(1)}MB` : `${Math.max(1, Math.round(file.size / 1024))}KB`}</span></p>
       {ask ? <div className="row"><form action={(f) => { setAsk(false); setLast("gone"); drop(f); }}><input type="hidden" name="id" value={id} /><Submit className="btn sm danger">파일 지우기</Submit></form><button type="button" className="btn sm" onClick={() => setAsk(false)}>그만두기</button></div>
