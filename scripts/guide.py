@@ -1,4 +1,4 @@
-"""검수 안내용 번호 붙인 폰 화면. 로컬 서버(LOCAL_STORE)와 시험용 로그인 뒤 실행한다: python3 guide.py 저장폴더"""
+"""검수 안내용 번호 붙인 폰 화면. 로컬 서버(LOCAL_STORE)와 시험용 로그인 뒤 실행한다: python3 guide.py 저장폴더 인증서예시.pdf"""
 import re, sys
 from playwright.sync_api import sync_playwright
 U, OUT = "http://localhost:3100", sys.argv[1]
@@ -12,9 +12,12 @@ with sync_playwright() as p:
     g.route("**/cdn1.domeggook.com/**", lambda r: r.fulfill(path="public/img/bag.webp", content_type="image/webp"))
     r = c.request.get(U + "/api/auth/kakao?next=/find", max_redirects=0); st = re.search(r"state=([^&]+)", r.headers["location"]).group(1)
     g.goto(f"{U}/api/auth/kakao/callback?code=guide&state={st}")
-    g.goto(U + "/find?q=시험"); mark("테스트1_상품_찾기", ("[name=q]", "1"), (".find .btn", "2"), ("#list h2", "결과"), focus="h1")
-    mark("테스트2_선반에_담기", ("article .plus >> nth=0", "1"), focus="article >> nth=0")
-    g.click('[aria-label^="시험 상품 9 담기"]'); g.wait_for_url("**/goods/d100009**"); g.fill("[name=price]", "12000"); g.click("text=가격 저장"); g.wait_for_selector("text=가격을 저장했어요")
-    mark("테스트3_판매가_저장", ("[name=price]", "1"), ("text=가격 저장", "2"), ("text=가격을 저장했어요", "결과"), focus="[name=price]")
-    g.goto(U + "/goods"); mark("테스트4_내_상품_보기", (".item >> nth=0", "결과"), focus="h1")
+    g.goto(U + "/find?q=시험"); g.click('[aria-label^="시험 상품 9 담기"]'); g.wait_for_url("**/goods/d100009**"); g.goto(U + "/goods/d100009")
+    g.click("text=인증서 보고 직접 적기"); g.fill("#cert [name=no]", "12345"); g.fill("#cert [name=name]", "천연 수세미"); g.fill("#cert [name=end]", "2027-01-31")
+    mark("테스트1_인증_직접_적기", ("#cert summary", "1"), ("#cert [name=no]", "2"), ("#cert [name=name]", "3"), ("#cert [name=end]", "4"), ("text=인증 저장", "5"), focus="#cert summary")
+    g.click("text=인증 저장"); g.wait_for_selector("text=요청 문구 복사")
+    g.goto(U); mark("테스트2_만료_알림", ("section:has-text('확인할 인증') .item", "1"), focus="text=확인할 인증")
+    g.goto(U + "/goods/d100009"); mark("테스트2_요청_문구", ("#cert .st", "결과"), ("text=요청 문구 복사", "2"), focus="#cert")
+    g.set_input_files("#cert [type=file]", sys.argv[2]); mark("테스트3_인증서_올리기", ("#cert [type=file]", "1"), ("text=인증서 올리기", "2"), focus="#cert h3")
+    g.click("text=인증서 올리기"); g.wait_for_selector("text=인증서를 보관했어요"); mark("테스트3_인증서_열기", ("text=인증서를 보관했어요", "결과"), ("text=열어 보기", "3"), ("#cert >> text='지우기'", "4"), focus="#cert h3")
     b.close()
