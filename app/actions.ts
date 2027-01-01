@@ -158,6 +158,14 @@ export async function stopSale(_: Result, f: FormData): Promise<Result> {
   revalidatePath("/", "layout");
   return { ok: "승인을 멈췄습니다. 판매처에 올린 글은 판매처에서 직접 내려 주십시오.", did: "off" };
 }
+export async function listSale(_: Result, f: FormData): Promise<Result> {
+  const u = await requireUser(backTo(f));
+  try {
+    const r = await store.markListed(u, str(f, "id"));
+    revalidatePath("/", "layout");
+    return r === "ok" ? { ok: "저장했습니다" } : { error: r === "gone" ? GONE : "승인이 풀려 있습니다. 위 내용을 다시 보고 승인해 주십시오." };
+  } catch (e) { console.error("listSale", e); return { error: FAIL }; }
+}
 export async function saveShop(_: Result, f: FormData): Promise<Result> {
   const u = await requireUser("/my"), errors: Record<string, string> = {}, shop = str(f, "shop").trim();
   if (!shop || shop.length > 20) errors.shop = "가게 이름을 1자에서 20자로 넣어 주십시오.";

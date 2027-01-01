@@ -1,6 +1,8 @@
 import { unstable_cache } from "next/cache";
-import { mix, toDetail, toItem, type Detail, type Item } from "./wholesale-read";
-export type { Detail, Item };
+import { readInfo, type Info } from "./info";
+import { mix, toDetail, toItem, type Detail as Basic, type Item } from "./wholesale-read";
+export type Detail = Basic & { info: Info };
+export type { Item };
 
 /** 도매매(배송대행) 상품 조회. 공개 API만 쓴다. 한도: 1분 180회, 하루 15,000회. */
 export const wholesaleReady = () => !!process.env.DOMEGGOOK_API_KEY;
@@ -23,7 +25,7 @@ const list = unstable_cache(async (kw: string, size: number, page: number): Prom
   const raw = d.list?.item ?? [];
   return { items: (Array.isArray(raw) ? raw : [raw]).map(toItem).filter((x): x is Item => !!x), total: Number(d.header.numberOfItems) || 0 };
 }, ["domeme-list-1"], { revalidate: 6 * 3600 });
-const view = unstable_cache(async (no: string): Promise<Detail | null> => toDetail(await call({ ver: "4.5", mode: "getItemView", no })), ["domeme-view-1"], { revalidate: 1800 });
+const view = unstable_cache(async (no: string): Promise<Detail | null> => { const raw = await call({ ver: "4.5", mode: "getItemView", no }), d = toDetail(raw); return d && { ...d, info: readInfo(raw) }; }, ["domeme-view-2"], { revalidate: 1800 });
 
 export const CATS = [
   { name: "욕실", img: "t-bath", tone: "mint", words: ["고체샴푸", "대나무칫솔", "샴푸바", "삼베타월"] },
@@ -43,3 +45,9 @@ export async function shelf(cat = "", page = 1): Promise<Found> {
 export const search = (q: string, page: number) => list(q, PAGE, page);
 export const isWholesaleId = (id: string) => /^d\d{3,12}$/.test(id);
 export const detail = (id: string) => isWholesaleId(id) ? view(id.slice(1)) : Promise.resolve(null);
+/** 연결 점검용. 실제 상품 하나의 설명이 글자와 사진으로 얼마나 오는지 개수만 센다. */
+export async function checkInfo() {
+  if (!wholesaleReady()) return "no-key";
+  try { const first = (await list("천연수세미", 40, 1)).items.slice(0, 3); return (await Promise.all(first.map((x) => detail(x.id)))).map((d) => d ? `정보${d.info.facts.length} 글자${d.info.text.length} 사진${d.info.photos.length}/${d.info.shots} ${d.photoOk ? "허용" : "불가"}` : "없음"); }
+  catch (e) { console.error("checkInfo", e instanceof Error ? e.message : e); return "error"; }
+}
