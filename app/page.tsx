@@ -14,6 +14,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
     <div className="home">
       {(await searchParams).bye && <p className="note" role="status">탈퇴했어요. 저장한 상품과 가게 정보를 모두 지웠습니다.</p>}
       <section className="ban hero"><div><h1>친환경 상품,<br />담고 계산하고 파세요</h1><p>도매 상품을 담으면 한 개 팔 때 얼마가 남는지 바로 보여 드려요.</p><div className="row"><Link href="/find" className="btn main">상품 둘러보기</Link><Link href="/login" className="btn">로그인</Link></div></div><img src="/img/banner.webp" alt="" /></section>
+      <Start />
       <Shelf />
       <Link href="/privacy" className="link">개인정보를 어떻게 다루나요?</Link>
     </div>);
@@ -26,6 +27,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
       <section className="ban"><div>{!list.length ? <><h1>{u.shop}의<br />첫 상품을 담아요</h1><Link href="/find" className="btn main sm">상품 찾기</Link></>
         : low.length ? <><h1>이익이 낮은 상품<br />{low.length}개가 있어요</h1><Link href={`/goods/${low[0].id}`} className="btn main sm">가격 고치기</Link></>
         : <><h1>상품 {list.length}개 모두<br />이익 기준을 넘어요</h1><Link href="/find" className="btn main sm">상품 더 찾기</Link></>}</div><img src="/img/banner.webp" alt="" /></section>
+      {!list.some((p) => p.approval) && <Start />}
       {todo.length > 0 && <section><h2>확인할 인증 {todo.length}개</h2>{todo.slice(0, 5).map(({ p, s }) => <Link key={p.id} href={`/goods/${p.id}#cert`} className="item"><img src={src(p.img)} alt="" referrerPolicy="no-referrer" /><span className="tight" style={{ gap: 4 }}><b>{p.name}</b><span><span className={`st ${s.tone}`}>{s.label}</span></span><span className="mute">{s.todo}</span></span><Icon name="go" /></Link>)}{todo.length > 5 && <Link href="/goods" className="link">모두 보기</Link>}</section>}
       {sale.length > 0 && <section><h2>판매 승인할 상품 {sale.length}개</h2>{sale.slice(0, 5).map(({ p, a }) => <Link key={p.id} href={`/goods/${p.id}#sale`} className="item"><img src={src(p.img)} alt="" referrerPolicy="no-referrer" /><span className="tight" style={{ gap: 4 }}><b>{p.name}</b><span><span className={`st ${a.tone}`}>{a.label}</span></span><span className="mute">{a.lacks.length ? `${a.lacks.map((x) => x.name).join(", ")} 확인이 남았어요.` : a.step === "again" ? "내용이 바뀌었어요. 다시 승인해 주세요." : "확인이 모두 끝났어요."}</span></span><Icon name="go" /></Link>)}{sale.length > 5 && <Link href="/goods" className="link">모두 보기</Link>}</section>}
       {list.length > 0 && <section className="stack"><div className="row between"><h2>내 상품</h2><Link href="/goods" className="link">모두 보기</Link></div>
@@ -33,6 +35,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
       <Shelf have={list.map((p) => p.id)} />
     </div>);
 }
+/** 아직 승인한 상품이 없는 사람에게 사용법을 먼저 알린다. */
+function Start() { return <Link href="/guide" className="start"><span><b>처음이신가요?</b><span className="mute">상품 담기부터 주문 처리까지 순서대로 알려 드려요.</span></span><span className="link">사용법 보기<Icon name="go" /></span></Link>; }
 /** 도매매 상품 진열. 불러오지 못해도 첫 화면은 열린다. */
 async function Shelf({ have = [] }: { have?: string[] }) {
   const got = wholesaleReady() ? await shelf().catch((e) => { console.error("shelf", e instanceof Error ? e.message : e); return null; }) : null;

@@ -1,0 +1,26 @@
+"""앱 안 사용법(/guide) 사진. 시험용 서버를 띄운 뒤 저장소 맨 위에서 실행한다: python3 scripts/manual.py"""
+import io, re
+from PIL import Image
+from playwright.sync_api import sync_playwright
+U = "http://localhost:3100"
+MARK = """(ms)=>{document.querySelectorAll('.gm').forEach(e=>e.remove());for(const [el,t] of ms){const r=el.getBoundingClientRect(),d=document.createElement('div');d.className='gm';d.style.cssText=`position:absolute;left:${r.left+scrollX-4}px;top:${r.top+scrollY-4}px;width:${r.width+8}px;height:${r.height+8}px;border:3px solid #D9480F;border-radius:14px;z-index:99;pointer-events:none`;const b=document.createElement('span');b.textContent=t;b.style.cssText='position:absolute;right:-3px;top:-27px;height:26px;min-width:26px;padding:0 8px;border-radius:13px;background:#D9480F;color:#fff;font:800 15px/26px sans-serif;text-align:center';d.append(b);document.body.append(d)}}"""
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--lang=ko"], env={"LANGUAGE": "ko", "LANG": "ko_KR.UTF-8"}); c = b.new_context(viewport={"width": 390, "height": 1000}, device_scale_factor=2, locale="ko-KR"); g = c.new_page()
+    g.route("**/cdn1.domeggook.com/**", lambda r: r.fulfill(path="public/img/bag.webp", content_type="image/webp"))
+    def pic(name, box, *ms, cut=0):
+        g.evaluate("()=>{document.activeElement?.blur();document.querySelector('.nav').style.display='none';scrollTo(0,0)}"); g.wait_for_timeout(300)
+        g.evaluate(MARK, [[g.locator(s).first.element_handle(), t] for s, t in ms])
+        z = g.locator(box).first.bounding_box(); y = max(0, z["y"] - 12)
+        im = Image.open(io.BytesIO(g.screenshot(full_page=True, clip={"x": 0, "y": y, "width": 390, "height": min(z["height"] + 24, cut or 9999)}))).convert("RGB")
+        im.save(f"public/guide/{name}.webp", quality=82); print(name, im.size); g.evaluate("()=>{document.querySelectorAll('.gm').forEach(e=>e.remove());document.querySelector('.nav').style.display=''}")
+    g.goto(U + "/login"); pic("login", "main", (".btn.kakao", "1"), (".btn.naver", "1"), (".btn.google", "1"), cut=540)
+    r = c.request.get(U + "/api/auth/kakao?next=/find", max_redirects=0); g.goto(f"{U}/api/auth/kakao/callback?code=manual&state=" + re.search(r"state=([^&]+)", r.headers["location"]).group(1))
+    g.goto(U + "/find?q=에코백"); pic("pick", "main", (".find .btn", "1"), (".plus", "2"), cut=920)
+    g.locator(".plus").first.click(); g.wait_for_url("**/goods/d*"); D = g.url.split("?")[0]; g.goto(D)
+    pic("price", "#price", ("#price [name=price]", "1"), ("#price [name=fee]", "2"), ("text=가격 저장", "3"))
+    pic("cert", "#cert", ("#cert summary", "1"), ("text=인증 없이 팔기", "2"), ("#cert [type=file]", "3")); g.click("text=인증 없이 팔기"); g.wait_for_selector("text=인증 없는 상품")
+    g.fill("#claim textarea", "면 에코백\n친환경이라 안심하세요.\n장 볼 때 쓰기 좋아요."); g.click("#claim >> text='문구 점검'"); g.wait_for_selector("#claim .hit"); pic("text", "#claim", ("#claim textarea", "1"), ("#claim >> text='문구 점검'", "2"), ("#claim .hit", "3"))
+    g.click("[aria-label='친환경 문장 지우기']"); g.wait_for_selector("#claim >> text=점검 끝남"); pic("approve", "#sale", ("#sale .points", "1"), ("#sale button", "2")); g.click("#sale button"); g.wait_for_selector("text=판매 승인됨")
+    g.click("text=다른 인증 넣기") if g.locator("text=다른 인증 넣기").count() else g.click("text=인증번호 넣기"); g.click("#cert summary"); g.fill("#cert [name=no]", "예시-1"); g.fill("#cert [name=name]", "면 에코백"); g.fill("#cert [name=end]", __import__("time").strftime("%Y-%m-%d", __import__("time").localtime(__import__("time").time() + 30 * 86400))); g.click("text=인증 저장"); g.wait_for_selector("text=요청 문구 복사")
+    g.goto(U); g.evaluate("()=>{const a=[...document.querySelectorAll('section')].filter(e=>/^(확인할 인증|판매 승인할)/.test(e.textContent)),d=document.createElement('div');d.id='both';d.className='home';a[0].before(d);d.append(...a)}"); pic("keep", "#both", ("#both section:nth-child(1) .item", "1"), ("#both section:nth-child(2) .item", "2"))
+    b.close()
