@@ -19,8 +19,9 @@ test("종료일이 없거나 직접 적은 인증은 확인됨으로 보이지 �
 test("한국 날짜로 센다", () => { assert.equal(today(Date.parse("2026-12-31T15:30:00Z")), "2027-01-01"); assert.equal(daysLeft("2027-01-01", T), 1); });
 test("날짜 읽기", () => { assert.equal(day("20270315"), "2027-03-15"); assert.equal(day("2027.3.5"), "2027-03-05"); assert.equal(day("2027-02-30"), ""); assert.equal(day("없음"), ""); assert.ok(isDay("2027-02-28")); assert.ok(!isDay("2027-02-30")); });
 test("XML 읽기", () => {
-  const r = readList(`<response><header><resultCode>00</resultCode></header><body><items><item><PROD_PROD>77</PROD_PROD><PROD_PRNM><![CDATA[세제 & 비누]]></PROD_PRNM><PROD_MDEL>A&amp;B</PROD_MDEL><VEND_VCNM>업체</VEND_VCNM><PROD_RSST>04</PROD_RSST></item></items><totalCount>1</totalCount></body></response>`);
-  assert.deepEqual([r.total, r.items[0].name, r.items[0].model, r.items[0].status, r.items[0].key], [1, "세제 & 비누", "A&B", "인증 만료", "77"]);
+  const r = readList(`<response><header><resultCode>00</resultCode></header><body><items><collection><dataEL><prodProd>77</prodProd><prodRsid>1234</prodRsid><prodRedt>2028-03-01</prodRedt><prodPrnm><![CDATA[세제 & 비누]]></prodPrnm><prodMdel>A&amp;B</prodMdel><prodSpec>1L</prodSpec><vendVcnm>업체</vendVcnm><prodRsst>04</prodRsst></dataEL></collection></items><totalCount>1</totalCount></body></response>`);
+  assert.deepEqual([r.total, r.items[0].name, r.items[0].model, r.items[0].status, r.items[0].key], [1, "세제 & 비누", "A&B, 1L", "인증 만료", "77"]);
+  assert.deepEqual([r.items[0].no, r.items[0].end], ["1234", "2028-03-01"]);
   assert.equal(readList("<response><body><items/><totalCount>0</totalCount></body></response>").items.length, 0);
   assert.throws(() => readList("<OpenAPI_ServiceResponse><cmmMsgHeader><returnReasonCode>30</returnReasonCode></cmmMsgHeader></OpenAPI_ServiceResponse>"), /30/);
   assert.throws(() => readList("<html>점검 중</html>"));
