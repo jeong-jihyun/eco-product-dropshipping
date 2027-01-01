@@ -1,4 +1,4 @@
-"""검수 안내용 번호 붙인 폰 화면. 로컬 서버(LOCAL_STORE)와 시험용 로그인 뒤 실행한다: python3 guide.py 저장폴더 인증서예시.pdf"""
+"""검수 안내용 번호 붙인 폰 화면. 로컬 서버(LOCAL_STORE)와 시험용 로그인 뒤 실행한다: python3 guide.py 저장폴더. 지금은 4단계 사진이고, 3단계 사진은 커밋 befa0e5에 있다"""
 import base64, re, sys
 from playwright.sync_api import sync_playwright
 U, OUT = "http://localhost:3100", sys.argv[1]
@@ -26,12 +26,13 @@ with sync_playwright() as p:
     r = c.request.get(U + "/api/auth/kakao?next=/find", max_redirects=0); st = re.search(r"state=([^&]+)", r.headers["location"]).group(1)
     g.goto(f"{U}/api/auth/kakao/callback?code=guide&state={st}")
     g.goto(U + "/find?q=시험"); g.click('[aria-label^="시험 상품 9 담기"]'); g.wait_for_url("**/goods/d100009**"); g.goto(U + "/goods/d100009")
-    area("테스트1_위치_인증_칸", "#cert", "테스트 1. 환경표지 인증 칸 찾기", ("#cert summary", "1"))
-    g.click("text=인증서 보고 직접 적기"); g.fill("#cert [name=no]", "12345"); g.fill("#cert [name=name]", "천연 수세미"); g.fill("#cert [name=end]", "2027-01-31"); g.evaluate("document.activeElement.blur()")
-    area("테스트1_인증_직접_적기", "#cert details", "테스트 1. 인증 직접 적기", ("#cert [name=no]", "2"), ("#cert [name=name]", "3"), ("#cert [name=end]", "4"), ("text=인증 저장", "5"))
-    g.click("text=인증 저장"); g.wait_for_selector("text=요청 문구 복사")
-    g.goto(U); area("테스트2_만료_알림", "section:has(> h2:text('확인할 인증'))", "테스트 2. 홈에서 만료 알림 찾기", ("section:has(> h2:text('확인할 인증')) .item", "1"))
-    g.goto(U + "/goods/d100009"); area("테스트2_요청_문구", "#cert", "테스트 2. 요청 문구 복사", ("#cert .st", "결과"), ("text=요청 문구 복사", "2"))
-    g.set_input_files("#cert [type=file]", sys.argv[2]); area("테스트3_인증서_올리기", "#cert > div.stack:last-child", "테스트 3. 인증서 올리기", ("#cert [type=file]", "1"), ("text=인증서 올리기", "2"))
-    g.click("text=인증서 올리기"); g.wait_for_selector("text=인증서를 보관했어요"); area("테스트3_인증서_열기", "#cert > div.stack:last-child", "테스트 3. 인증서 열고 지우기", ("text=인증서를 보관했어요", "결과"), ("text=열어 보기", "3"), ("#cert >> text='지우기'", "4"))
+    g.fill("#claim textarea", "천연 수세미 3개입\n친환경이라 안심하세요.\n설거지할 때 쓰기 좋아요."); g.evaluate("document.activeElement.blur()")
+    area("테스트1_문구_점검", "#claim", "테스트 1. 상세페이지 문구 점검", ("#claim textarea", "1"), ("#claim >> text='문구 점검'", "2"))
+    g.click("#claim >> text='문구 점검'"); g.wait_for_selector("#claim .hit"); g.locator("#claim [name=doc]").first.fill("원료 확인서 1"); g.evaluate("document.activeElement.blur()")
+    area("테스트1_근거와_지우기", "#claim .hits", "테스트 1. 근거 적기, 문장 지우기", ("#claim [name=doc]", "3"), ("[aria-label='천연 근거 저장']", "4"), ("[aria-label='친환경 문장 지우기']", "5"))
+    g.click("[aria-label='천연 근거 저장']"); g.wait_for_selector("text=근거: 원료 확인서 1"); g.click("[aria-label='친환경 문장 지우기']"); g.wait_for_selector("#claim >> text=점검 끝남")
+    area("테스트2_인증_정하기", "#cert", "테스트 2. 인증 정하기", ("text=인증 없이 팔기", "1")); g.click("text=인증 없이 팔기"); g.wait_for_selector("#sale >> text=승인 대기")
+    area("테스트2_판매_승인", "#sale", "테스트 2. 판매 승인", ("#sale button", "2")); g.click("#sale button"); g.wait_for_selector("#sale >> text=판매 승인됨")
+    g.fill("#price [name=price]", "12000"); g.evaluate("document.activeElement.blur()"); area("테스트3_가격_바꾸기", "#price", "테스트 3. 승인한 뒤 가격 바꾸기", ("#price [name=price]", "1"), ("text=가격 저장", "2"))
+    g.click("text=가격 저장"); g.wait_for_selector("#sale >> text=다시 확인"); area("테스트3_승인_풀림", "#sale", "테스트 3. 승인이 풀렸는지 보기", ("#sale .st", "결과"), ("#sale form button", "3"))
     b.close()

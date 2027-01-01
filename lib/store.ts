@@ -1,13 +1,15 @@
 import { createHash, randomUUID } from "node:crypto";
 import { firstPrice, type Price } from "./calc";
 import { MAX_TOTAL, type Cert, type CertFile } from "./cert";
+import { diff, type Claim } from "./claim";
 import { db, type Row } from "./db";
 import { dropFiles, saveFile } from "./files";
+import { content, points, type Approval, type Log } from "./sale";
 import type { Detail } from "./wholesale-read";
 
 export type Shop = { shop: string; alertDays: number; minMargin: number };
 export type User = Shop & { id: string; name: string; provider: string };
-export type Product = Price & { id: string; name: string; img: string; supplier: string; area: string; merge: boolean | "y" | "n" | "c"; createdAt: string; shipType?: string; photoOk?: boolean; minResale?: number; unit?: number; cert?: Cert | null; certFile?: CertFile | null };
+export type Product = Price & { id: string; name: string; img: string; supplier: string; area: string; merge: boolean | "y" | "n" | "c"; createdAt: string; shipType?: string; photoOk?: boolean; minResale?: number; unit?: number; cert?: Cert | null; certFile?: CertFile | null; claim?: Claim | null; approval?: Approval | null; recheck?: boolean; log?: Log[] };
 export const NEW_SHOP: Shop = { shop: "내 가게", alertDays: 90, minMargin: 15 };
 const now = () => new Date().toISOString();
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
@@ -40,8 +42,36 @@ export async function addProduct(uid: string, m: Detail) {
   await db.create(path, { name: m.name, img: m.img, supplier: m.supplier, area: "", merge: m.merge, shipType: m.shipType, photoOk: m.photoOk, minResale: m.minResale, unit: m.unit, ...firstPrice(m.supply, m.ship, m.minResale), createdAt: now() });
   return true;
 }
-export const savePrice = async (uid: string, id: string, p: Price) => isProductId(id) && db.update(`${mine(uid)}/${id}`, { ...p, updatedAt: now() });
-export const saveCert = async (uid: string, id: string, cert: Cert | null) => isProductId(id) && db.update(`${mine(uid)}/${id}`, { cert, updatedAt: now() });
+type Who = { id: string; name: string };
+const put = (log: Log[] | undefined, ...more: Log[]) => [...(log ?? []), ...more].slice(-30);
+export const sign = (p: Product) => sha(content(p)).slice(0, 32);
+/** 가격, 인증, 문구를 바꾼다. 승인한 뒤 내용이 달라지면 승인을 풀고 기록한다. */
+async function change(u: Who, id: string, patch: Partial<Product>, what: string, edit?: Log) {
+  const p = await getProduct(u.id, id);
+  if (!p) return false;
+  const off = !!p.approval && sign(p) !== sign({ ...p, ...patch }), more: Log[] = [...(edit ? [edit] : []), ...(off ? [{ at: now(), by: u.name, act: "승인 풀림" as const, note: `${what} 바뀜` }] : [])];
+  return db.update(`${mine(u.id)}/${id}`, { ...patch, ...(off ? { approval: null, recheck: true } : {}), ...(more.length ? { log: put(p.log, ...more) } : {}), updatedAt: now() });
+}
+export const savePrice = (u: Who, id: string, p: Price) => change(u, id, p, "가격");
+export const saveCert = (u: Who, id: string, cert: Cert | null) => change(u, id, { cert }, "인증");
+export async function saveClaim(u: Who, id: string, old: Claim | null | undefined, claim: Omit<Claim, "checkedAt">) {
+  const d = diff(old?.text ?? "", claim.text);
+  return change(u, id, { claim: { ...claim, checkedAt: now() } }, "문구", old && (d.out.length || d.in.length) ? { at: now(), by: u.name, act: "문구 수정", ...d } : undefined);
+}
+/** 화면에서 본 내용(seen)과 지금 저장된 내용이 같을 때만 승인한다. */
+export async function approve(u: Who & { minMargin: number }, id: string, seen: string): Promise<"ok" | "gone" | "changed" | "lack"> {
+  const p = await getProduct(u.id, id), at = now();
+  if (!p) return "gone";
+  if (sign(p) !== seen) return "changed";
+  if (points(p, u.minMargin).some((x) => !x.ok)) return "lack";
+  if (p.approval) return "ok";
+  return await db.update(`${mine(u.id)}/${id}`, { approval: { at, by: u.name }, recheck: false, log: put(p.log, { at, by: u.name, act: "승인" }), updatedAt: at }) ? "ok" : "gone";
+}
+export async function stopSale(u: Who, id: string) {
+  const p = await getProduct(u.id, id);
+  if (!p) return false;
+  return !p.approval || db.update(`${mine(u.id)}/${id}`, { approval: null, recheck: false, log: put(p.log, { at: now(), by: u.name, act: "멈춤" }), updatedAt: now() });
+}
 /** 파일은 상품 기록이 바뀐 뒤에 지운다. 지우기에 실패해도 화면은 이어지고 기록만 남긴다. */
 const drop = (paths: string[]) => dropFiles(paths).catch((e) => console.error("dropFiles", paths.length, e instanceof Error ? e.message : e));
 export async function saveCertFile(uid: string, id: string, body: Buffer, kind: { ext: string; type: string }, name: string): Promise<"ok" | "gone" | "full"> {

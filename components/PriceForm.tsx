@@ -5,12 +5,14 @@ import { calc, FIELDS, readPrice, won, type Key, type Price } from "@/lib/calc";
 import Submit from "./Submit";
 const COLOR = ["#F2994A", "#F7C48E", "#F3B9B0", "#B9A5E0", "#D9CDF1", "#F0D36A"];
 export default function PriceForm({ id, price, min, floor = 0 }: { id: string; price: Price; min: number; floor?: number }) {
-  const [v, setV] = useState(() => Object.fromEntries(FIELDS.map((f) => [f.key, String(price[f.key])])) as Record<Key, string>);
-  const [touched, setTouched] = useState(false);
+  const saved = Object.fromEntries(FIELDS.map((f) => [f.key, String(price[f.key])])) as Record<Key, string>, mark = Object.values(saved).join();
+  const [v, setV] = useState(saved), [touched, setTouched] = useState(false), [seen, setSeen] = useState(mark);
+  /** 다른 창에서 저장한 가격이 오면 칸도 맞춘다. 예전 값을 보고 승인하지 않게 한다. */
+  if (seen !== mark) { setSeen(mark); setV(saved); }
   const [state, run] = useActionState<Result, FormData>(async (s, f) => { const r = await savePrice(s, f); setTouched(false); return r; }, {});
   const r = readPrice((k) => v[k as Key]), c = r.price && calc(r.price, min), total = c ? Math.max(r.price!.price, c.parts.reduce((a, b) => a + b.value, 0), 1) : 1;
   return (
-    <form action={run} className="card stack">
+    <form action={run} className="card stack" id="price">
       <input type="hidden" name="id" value={id} />
       <div className="row between"><h2>가격과 예상 이익</h2>{c && <span className={`st ${c.ok ? "" : "bad"}`}>이익률 {c.rate.toFixed(1)}%</span>}</div>
       <div className="two three">{FIELDS.map((f) => <label key={f.key}>{f.label}({f.unit})

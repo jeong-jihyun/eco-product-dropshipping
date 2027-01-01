@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { readNumber, readPrice, type Key } from "@/lib/calc";
+import { check, clean, cut, keep, MAX_TEXT, type Claim } from "@/lib/claim";
 import { isDay, MAX_FILE, sniff, type Cert } from "@/lib/cert";
 import { labelReady, lookLabel } from "@/lib/ecolabel";
 import type { Label } from "@/lib/ecolabel-read";
@@ -10,7 +11,7 @@ import { endSession, requireUser } from "@/lib/session";
 import * as store from "@/lib/store";
 import { detail, isWholesaleId } from "@/lib/wholesale";
 
-export type Result = { ok?: string; error?: string; errors?: Partial<Record<string, string>> };
+export type Result = { ok?: string; did?: "on" | "off"; error?: string; errors?: Partial<Record<string, string>> };
 const FAIL = "저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.";
 const str = (f: FormData, k: string) => String(f.get(k) ?? "");
 
@@ -29,7 +30,7 @@ export async function addProduct(f: FormData) {
 export async function savePrice(_: Result, f: FormData): Promise<Result> {
   const id = str(f, "id"), u = await requireUser(store.isProductId(id) ? `/goods/${id}` : "/goods"), r = readPrice((k) => f.get(k));
   if (!r.price) return { errors: r.errors as Partial<Record<Key, string>> };
-  try { if (!(await store.savePrice(u.id, id, r.price))) return { error: "이 상품을 찾지 못했어요. 상품 목록에서 다시 열어 주세요." }; } catch (e) { console.error("savePrice", e); return { error: FAIL }; }
+  try { if (!(await store.savePrice(u, id, r.price))) return { error: "이 상품을 찾지 못했어요. 상품 목록에서 다시 열어 주세요." }; } catch (e) { console.error("savePrice", e); return { error: FAIL }; }
   revalidatePath("/", "layout");
   return { ok: "가격을 저장했어요" };
 }
@@ -44,7 +45,7 @@ export type Look = { q?: string; items?: Label[]; total?: number; error?: string
 const backTo = (f: FormData) => { const id = str(f, "id"); return store.isProductId(id) ? `/goods/${id}` : "/goods"; };
 async function putCert(f: FormData, cert: Cert | null): Promise<Result> {
   const u = await requireUser(backTo(f));
-  try { if (!(await store.saveCert(u.id, str(f, "id"), cert))) return { error: GONE }; } catch (e) { console.error("saveCert", e); return { error: FAIL }; }
+  try { if (!(await store.saveCert(u, str(f, "id"), cert))) return { error: GONE }; } catch (e) { console.error("saveCert", e); return { error: FAIL }; }
   revalidatePath("/", "layout");
   return { ok: "저장했어요" };
 }
@@ -110,6 +111,52 @@ export async function dropCertFile(_: Result, f: FormData): Promise<Result> {
   try { await store.removeCertFile(u.id, str(f, "id")); } catch (e) { console.error("dropCertFile", e); return { error: FAIL }; }
   revalidatePath("/", "layout");
   return { ok: "파일을 지웠어요" };
+}
+async function putClaim(f: FormData, make: (old: Claim | null) => Omit<Claim, "checkedAt"> | string, ok: string): Promise<Result> {
+  const u = await requireUser(backTo(f)), id = str(f, "id");
+  try {
+    const p = await store.getProduct(u.id, id), next = p && make(p.claim ?? null);
+    if (!next) return { error: GONE };
+    if (typeof next === "string") return { error: next };
+    if (!(await store.saveClaim(u, id, p.claim, next))) return { error: GONE };
+  } catch (e) { console.error("saveClaim", e); return { error: FAIL }; }
+  revalidatePath("/", "layout");
+  return { ok };
+}
+export async function checkClaim(_: Result, f: FormData): Promise<Result> {
+  const text = clean(str(f, "text"));
+  if (!text) return { error: "판매처에 올릴 글을 넣어 주세요." };
+  if (text.length > MAX_TEXT) return { error: `글이 너무 길어요. ${MAX_TEXT.toLocaleString("ko-KR")}자까지 넣을 수 있어요.` };
+  return putClaim(f, (old) => ({ text, proofs: keep(text, old?.proofs ?? []) }), "글을 저장하고 점검했어요");
+}
+const MOVED = "글이 그사이 바뀌었어요. 새로고침하고 다시 해 주세요.";
+export async function proveClaim(_: Result, f: FormData): Promise<Result> {
+  const word = str(f, "word"), sentence = str(f, "sentence"), off = str(f, "off") === "1", doc = str(f, "doc").trim().replace(/\s+/g, " ").slice(0, 100);
+  if (!off && doc.length < 2) return { error: "자료 이름이나 문서번호를 두 글자 이상 넣어 주세요." };
+  return putClaim(f, (old) => !old || !check(old.text).some((h) => h.word === word && h.sentence === sentence) ? MOVED
+    : { text: old.text, proofs: keep(old.text, [...old.proofs.filter((p) => p.word !== word || p.sentence !== sentence), ...(off ? [] : [{ word, sentence, doc }])]) }, off ? "근거를 지웠어요" : "근거를 저장했어요");
+}
+export async function cutClaim(_: Result, f: FormData): Promise<Result> {
+  const sentence = str(f, "sentence");
+  return putClaim(f, (old) => {
+    const text = old ? cut(old.text, sentence) : "";
+    if (!old || text === old.text) return MOVED;
+    return text ? { text, proofs: keep(text, old.proofs) } : "마지막 문장이라 지울 수 없어요. 위에서 글을 고치고 다시 점검해 주세요.";
+  }, "문장을 지웠어요");
+}
+export async function approveSale(_: Result, f: FormData): Promise<Result> {
+  const u = await requireUser(backTo(f));
+  try {
+    const r = await store.approve(u, str(f, "id"), str(f, "seen"));
+    revalidatePath("/", "layout");
+    return r === "ok" ? { ok: "판매를 승인했어요", did: "on" } : { error: r === "gone" ? GONE : r === "changed" ? "그사이 내용이 바뀌었어요. 위 내용을 다시 보고 승인해 주세요." : "아직 확인하지 않은 것이 있어요." };
+  } catch (e) { console.error("approveSale", e); return { error: FAIL }; }
+}
+export async function stopSale(_: Result, f: FormData): Promise<Result> {
+  const u = await requireUser(backTo(f));
+  try { if (!(await store.stopSale(u, str(f, "id")))) return { error: GONE }; } catch (e) { console.error("stopSale", e); return { error: FAIL }; }
+  revalidatePath("/", "layout");
+  return { ok: "승인을 멈췄어요. 판매처에 올린 글은 판매처에서 직접 내려 주세요.", did: "off" };
 }
 export async function saveShop(_: Result, f: FormData): Promise<Result> {
   const u = await requireUser("/my"), errors: Record<string, string> = {}, shop = str(f, "shop").trim();

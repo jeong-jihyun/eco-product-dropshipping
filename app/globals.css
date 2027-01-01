@@ -3,7 +3,7 @@
 html{-webkit-text-size-adjust:100%}
 body{color-scheme:light;margin:0;background:#fff;color:var(--ink);font:16px/1.55 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere;overflow-x:clip}
 h1{font-size:26px;line-height:1.3;margin:0;letter-spacing:-.02em}h2{font-size:20px;line-height:1.35;margin:0;letter-spacing:-.01em}h3{font-size:16px;line-height:1.35;margin:0}p{margin:0}a{color:inherit;text-decoration:none}img{display:block;object-fit:contain}
-button,input{font:inherit;color:inherit}button{cursor:pointer}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 :focus-visible{outline:3px solid var(--leaf);outline-offset:2px}
 .mute{color:var(--mute);font-size:14px}.num{font-variant-numeric:tabular-nums}.link{color:var(--acc);font-weight:700;display:inline-flex;align-items:center;min-height:44px}
 .stack{display:grid;gap:var(--gap);align-content:start}.tight{display:grid;gap:8px;align-content:start}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}
@@ -16,6 +16,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 .st{display:inline-block;border-radius:8px;padding:2px 8px;font-size:13px;font-weight:700;background:var(--mint);color:var(--deep);white-space:nowrap}.st.warn{background:var(--warnbg);color:var(--warn)}.st.bad{background:var(--badbg);color:var(--bad)}.st.plain{background:var(--field);color:var(--mute)}
 label{display:block;font-size:14px;font-weight:600}
 input:not([type=checkbox]){display:block;width:100%;min-height:50px;margin-top:4px;border:1px solid transparent;border-radius:14px;background:var(--field);padding:10px 14px;font-size:16px;font-weight:400}
+textarea{display:block;width:100%;min-height:150px;margin-top:4px;border:1px solid transparent;border-radius:14px;background:var(--field);padding:12px 14px;font-size:16px;font-weight:400;resize:vertical}
 input[aria-invalid=true]{border-color:var(--bad)}
 .err{color:var(--bad);font-size:14px;font-weight:600;margin-top:4px}
 .note{border-radius:14px;background:var(--mint);color:var(--deep);padding:12px 16px;font-size:15px}.note.warn{background:var(--warnbg);color:var(--warn)}.note.bad{background:var(--badbg);color:var(--bad)}
@@ -70,6 +71,12 @@ main{max-width:1240px;margin:auto;padding:8px var(--side) calc(104px + env(safe-
 .picks{display:grid;border-top:1px solid var(--line)}.picks>form{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding:12px 0}
 summary{cursor:pointer;font-weight:700;color:var(--acc);min-height:44px;display:flex;align-items:center}summary::-webkit-details-marker{display:none}summary::after{content:"";width:8px;height:8px;margin-left:8px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}details[open]>summary::after{transform:rotate(225deg) translate(-2px,-2px)}
 input[type=file]{padding:8px 10px;font-size:14px}input::file-selector-button{font:inherit;font-weight:700;border:0;border-radius:10px;background:#fff;min-height:34px;padding:0 12px;margin-right:10px}
+
+/* 문구 점검과 승인 */
+.hits{display:grid;border-top:1px solid var(--line)}.hit{display:grid;gap:10px;border-bottom:1px solid var(--line);padding:16px 0}.hit q{display:block;quotes:none;background:var(--field);border-radius:12px;padding:10px 14px;font-size:15px}.hit mark{background:var(--warnbg);color:var(--warn);font-weight:700;border-radius:4px;padding:0 2px}.hit.done mark{background:var(--mint);color:var(--deep)}
+.points{display:grid;border-top:1px solid var(--line)}.points a,.points div{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;min-height:52px;border-bottom:1px solid var(--line);padding:8px 0}
+.log{list-style:none;margin:0;padding:0;display:grid;gap:12px;font-size:14px}
+.btn.main[disabled]{cursor:not-allowed}
 
 /* 아주 좁은 폰·접은 폴더블 */
 @media (max-width:359px){:root{--side:16px}.ban img{width:96px;height:96px}.pc{padding:12px}.title{grid-template-columns:72px 1fr}.title img{width:72px;height:72px}}
