@@ -36,7 +36,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
     </div>);
 }
 /** 아직 승인한 상품이 없는 사람에게 사용법을 먼저 알린다. */
-function Start() { return <Link href="/guide" className="start"><span><b>처음이신가요?</b><span className="mute">상품 담기부터 주문 처리까지 순서대로 알려 드려요.</span></span><span className="link">사용법 보기<Icon name="go" /></span></Link>; }
+function Start() { return <Link href="/guide" className="start"><span><b>처음 이용하는 경우</b><span className="mute">상품 담기부터 주문 처리까지의 순서를 안내합니다.</span></span><span className="link">사용법 보기<Icon name="go" /></span></Link>; }
 /** 도매매 상품 진열. 불러오지 못해도 첫 화면은 열린다. */
 async function Shelf({ have = [] }: { have?: string[] }) {
   const got = wholesaleReady() ? await shelf().catch((e) => { console.error("shelf", e instanceof Error ? e.message : e); return null; }) : null;
