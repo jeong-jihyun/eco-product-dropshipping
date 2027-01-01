@@ -22,10 +22,10 @@ export function calc(p: Price, min: number) {
 /** 숫자 칸 읽기. 쉼표는 지우고, 빈칸·글자·범위 밖은 이유를 돌려준다. */
 export function readNumber(v: unknown, label: string, max: number, whole: boolean, min = 0): { n: number } | { error: string } {
   const s = String(v ?? "").replace(/[,\s]/g, ""), josa = (label.charCodeAt(label.length - 1) - 44032) % 28 ? "을" : "를";
-  if (!/^\d+(\.\d+)?$/.test(s)) return { error: `${label}${josa} 숫자로 넣어 주세요.` };
+  if (!/^\d+(\.\d+)?$/.test(s)) return { error: `${label}${josa} 숫자로 넣어 주십시오.` };
   const n = Number(s);
-  if (whole && !Number.isInteger(n)) return { error: `${label}${josa} 소수점 없이 넣어 주세요.` };
-  if (n < min || n > max) return { error: `${label}: ${min.toLocaleString("ko-KR")}부터 ${max.toLocaleString("ko-KR")} 사이로 넣어 주세요.` };
+  if (whole && !Number.isInteger(n)) return { error: `${label}${josa} 소수점 없이 넣어 주십시오.` };
+  if (n < min || n > max) return { error: `${label}: ${min.toLocaleString("ko-KR")}부터 ${max.toLocaleString("ko-KR")} 사이로 넣어 주십시오.` };
   return { n };
 }
 export function readPrice(get: (k: string) => unknown): { price?: Price; errors: Partial<Record<Key, string>> } {

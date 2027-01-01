@@ -10,9 +10,9 @@ export function points(p: Sellable, min: number, t = today()): Point[] {
   const c = p.cert, s = certState(c, 0, t), certOk = !!c && (c.mode === "none" || (c.mode === "ok" && s.tone !== "bad" && !!c.end));
   const open = p.claim ? check(p.claim.text, p.claim.proofs).filter((h) => !h.doc).length : 0, m = calc(p, min), floor = p.minResale ?? 0;
   return [
-    { name: "인증", ok: certOk, to: "#cert", say: certOk ? (c!.mode === "none" ? "인증 없이 파는 상품" : s.label) : c ? s.label : "인증번호를 넣거나 '인증 없이 팔기'를 골라 주세요" },
-    { name: "문구", ok: !!p.claim?.text && !open, to: "#claim", say: !p.claim?.text ? "판매처에 올릴 글을 점검해 주세요" : open ? `근거가 필요한 표현 ${open}곳` : "점검 끝남" },
-    { name: "가격", ok: m.ok && p.price >= floor, to: "#price", say: p.price < floor ? "공급사가 정한 최저 판매가보다 낮아요" : `이익률 ${m.rate.toFixed(1)}%${m.ok ? "" : `, 기준 ${min}%보다 낮아요`}` },
+    { name: "인증", ok: certOk, to: "#cert", say: certOk ? (c!.mode === "none" ? "인증 없이 파는 상품" : s.label) : c ? s.label : "인증번호를 넣거나 '인증 없이 팔기'를 골라 주십시오" },
+    { name: "문구", ok: !!p.claim?.text && !open, to: "#claim", say: !p.claim?.text ? "판매처에 올릴 글을 점검해 주십시오" : open ? `근거가 필요한 표현 ${open}곳` : "점검 끝남" },
+    { name: "가격", ok: m.ok && p.price >= floor, to: "#price", say: p.price < floor ? "공급사가 정한 최저 판매가보다 낮습니다" : `이익률 ${m.rate.toFixed(1)}%${m.ok ? "" : `, 기준 ${min}%보다 낮습니다`}` },
   ];
 }
 export function saleState(p: Sellable, min: number, t = today()): { label: string; tone: "" | "warn" | "bad" | "plain"; step: "on" | "again" | "ready" | "todo"; lacks: Point[] } {

@@ -20,13 +20,13 @@ export default function PriceForm({ id, price, min, floor = 0 }: { id: string; p
         <input className="num" name={f.key} inputMode="decimal" autoComplete="off" value={v[f.key]} aria-invalid={!!r.errors[f.key]} onChange={(e) => { setV({ ...v, [f.key]: e.target.value }); setTouched(true); }} />
         {r.errors[f.key] && <span className="err">{r.errors[f.key]}</span>}</label>)}</div>
       {c ? <>
-        <p>한 개 팔면 <b className="big num">{won(Math.abs(c.gain))}</b> {c.gain < 0 ? "손해예요" : "남아요"}</p>
+        <p>한 개 팔면 <b className="big num">{won(Math.abs(c.gain))}</b> {c.gain < 0 ? "손해입니다" : "남습니다"}</p>
         <div className="bar" aria-hidden="true">{c.parts.map((p, i) => <i key={p.name} style={{ width: `${p.value / total * 100}%`, background: COLOR[i] }} />)}{c.gain > 0 && <i style={{ width: `${c.gain / total * 100}%`, background: "var(--leaf)" }} />}</div>
         <div className="key num">{c.parts.map((p, i) => p.value > 0 && <Line key={p.name} color={COLOR[i]} name={p.name} value={won(p.value)} />)}<Line color="var(--leaf)" name="예상 이익" value={won(c.gain)} /></div>
-        {!c.ok && <p className="note warn">{c.need ? `기준 ${min}%보다 낮아요. 판매가가 ${won(c.need)} 이상이면 맞아요.` : "수수료와 반품 비율이 커서 판매가만 올려서는 기준을 맞출 수 없어요."}</p>}
-      </> : <p className="mute">표시된 칸을 고치면 이익을 다시 계산해요.</p>}
-      {r.price && r.price.price < floor && <p className="note bad">공급사가 정한 최저 판매가 {won(floor)}보다 낮아요. 이보다 싸게 팔면 공급이 막힐 수 있어요.</p>}
-      <p className="mute">세금은 뺀 예상값이에요. 실제 정산액과 다를 수 있어요.</p>
+        {!c.ok && <p className="note warn">{c.need ? `기준 ${min}%보다 낮습니다. 판매가가 ${won(c.need)} 이상이면 맞습니다.` : "수수료와 반품 비율이 커서 판매가만 올려서는 기준을 맞출 수 없습니다."}</p>}
+      </> : <p className="mute">표시된 칸을 고치면 이익을 다시 계산합니다.</p>}
+      {r.price && r.price.price < floor && <p className="note bad">공급사가 정한 최저 판매가 {won(floor)}보다 낮습니다. 이보다 싸게 팔면 공급이 막힐 수 있습니다.</p>}
+      <p className="mute">세금은 뺀 예상값입니다. 실제 정산액과 다를 수 있습니다.</p>
       {state.error && <p className="note bad" role="alert">{state.error}</p>}
       {state.ok && !touched && <p className="note" role="status">{state.ok}</p>}
       <Submit className="btn main wide" busy="저장하는 중">가격 저장</Submit>

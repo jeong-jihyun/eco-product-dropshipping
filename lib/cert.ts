@@ -7,12 +7,12 @@ export type State = { label: string; tone: "" | "warn" | "bad" | "plain"; /** �
 export function certState(c: Cert | null | undefined, alertDays: number, t = today()): State {
   if (!c) return { label: "인증 확인 전", tone: "warn" };
   if (c.mode === "none") return { label: "인증 없는 상품", tone: "plain" };
-  if (c.mode === "diff") return { label: "다른 제품의 인증", tone: "bad", todo: "맞는 인증번호를 공급사에 물어보세요." };
-  if (c.status && /포기|만료|취소|해지|사용 안 함/.test(c.status)) return { label: c.status, tone: "bad", todo: "인증이 유효하지 않아요. 인증 문구를 쓰지 마세요." };
-  if (!c.end) return { label: "종료일 확인 필요", tone: "warn", todo: "인증서에 적힌 종료일을 넣어 주세요." };
+  if (c.mode === "diff") return { label: "다른 제품의 인증", tone: "bad", todo: "맞는 인증번호를 공급사에 물어보십시오." };
+  if (c.status && /포기|만료|취소|해지|사용 안 함/.test(c.status)) return { label: c.status, tone: "bad", todo: "인증이 유효하지 않습니다. 인증 문구를 쓰지 마십시오." };
+  if (!c.end) return { label: "종료일 확인 필요", tone: "warn", todo: "인증서에 적힌 종료일을 넣어 주십시오." };
   const n = daysLeft(c.end, t);
-  if (n < 0) return { label: "인증 만료", tone: "bad", todo: `${-n}일 전에 끝났어요. 새 인증서를 받아 주세요.` };
-  if (n <= alertDays) return { label: n ? `인증 ${n}일 남음` : "인증 오늘 끝남", tone: "warn", todo: n ? `${n}일 뒤에 끝나요. 공급사에 새 인증서를 요청하세요.` : "오늘 끝나요. 공급사에 새 인증서를 요청하세요." };
+  if (n < 0) return { label: "인증 만료", tone: "bad", todo: `${-n}일 전에 끝났습니다. 새 인증서를 받아 주십시오.` };
+  if (n <= alertDays) return { label: n ? `인증 ${n}일 남음` : "인증 오늘 끝남", tone: "warn", todo: n ? `${n}일 뒤에 끝납니다. 공급사에 새 인증서를 요청하십시오.` : "오늘 끝납니다. 공급사에 새 인증서를 요청하십시오." };
   return c.by === "me" ? { label: "직접 적은 인증", tone: "plain" } : { label: "인증 확인됨", tone: "" };
 }
 export const isDay = (s: string) => /^20\d\d-\d\d-\d\d$/.test(s) && !Number.isNaN(Date.parse(s)) && new Date(s + "T00:00:00Z").toISOString().slice(0, 10) === s;
