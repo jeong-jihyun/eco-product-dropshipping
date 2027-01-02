@@ -48,6 +48,7 @@ export const detail = (id: string) => isWholesaleId(id) ? view(id.slice(1)) : Pr
 /** 연결 점검용. 실제 상품 하나의 설명이 글자와 사진으로 얼마나 오는지 개수만 센다. */
 export async function checkInfo() {
   if (!wholesaleReady()) return "no-key";
-  try { const first = (await list("천연수세미", 40, 1)).items.slice(0, 3); return (await Promise.all(first.map((x) => detail(x.id)))).map((d) => d ? `정보${d.info.facts.length} 글자${d.info.text.length} 사진${d.info.photos.length}/${d.info.shots} ${d.photoOk ? "허용" : "불가"}` : "없음"); }
+  try { { const raw = await call({ ver: "4.5", mode: "getItemView", no: "66203788" }), h = String(raw?.desc?.contents?.item ?? ""); console.info("견본", JSON.stringify({ i: readInfo(raw), len: h.length, img: [...h.matchAll(/src\s*=\s*["']?([^"'\s>]+)/gi)].map((m) => m[1]).slice(0, 12), h: h.slice(0, 600), d: raw?.detail })); }
+    const first = (await list("천연수세미", 40, 1)).items.slice(0, 3); return (await Promise.all(first.map((x) => detail(x.id)))).map((d) => d ? `정보${d.info.facts.length} 글자${d.info.text.length} 사진${d.info.photos.length}/${d.info.shots} ${d.photoOk ? "허용" : "불가"}` : "없음"); }
   catch (e) { console.error("checkInfo", e instanceof Error ? e.message : e); return "error"; }
 }
