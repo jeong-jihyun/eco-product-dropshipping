@@ -12,6 +12,9 @@
     "test": "node --experimental-strip-types --no-warnings --test tests/*.test.ts"
   },
   "dependencies": {
+    "@e965/xlsx": "0.20.3",
+    "@noble/ciphers": "2.5.0",
+    "@noble/hashes": "2.5.1",
     "@tiptap/core": "3.35.4",
     "@tiptap/extension-text-align": "3.35.4",
     "@tiptap/extension-text-style": "3.35.4",
@@ -29,6 +32,7 @@
     "@types/node": "^22.20.8",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "officecrypto-tool": "0.0.19",
     "typescript": "^5.9.3"
   }
 }

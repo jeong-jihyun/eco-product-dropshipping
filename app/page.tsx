@@ -7,6 +7,7 @@ import { look, STEPS } from "@/lib/guide";
 import { src } from "@/lib/img";
 import { saleState } from "@/lib/sale";
 import { currentUser } from "@/lib/session";
+import { waitingCount } from "@/lib/orders";
 import { listProducts } from "@/lib/store";
 import { CATS, shelf, wholesaleReady } from "@/lib/wholesale";
 export default async function Home({ searchParams }: { searchParams: Promise<{ bye?: string }> }) {
@@ -19,7 +20,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
       <Shelf />
       <Link href="/privacy" className="link">개인정보 처리 안내</Link>
     </div>);
-  const list = await listProducts(u.id);
+  const [list, orders] = await Promise.all([listProducts(u.id), waitingCount(u.id).catch((e) => { console.error("waitingCount", e instanceof Error ? e.message : e); return 0; })]);
   /** 다시 확인할 상품을 먼저, 그다음 아직 끝나지 않은 가장 최근 상품을 보여 준다. */
   const jobs = list.map((p) => { const l = look(u, p); return { p, a: saleState(p, u.minMargin), now: l.now, n: ["price", "cert", "text", "approve"].filter((k) => l.done[k]).length }; }).filter((x) => x.now !== "order"), job = jobs.find((x) => x.a.step === "again") ?? jobs[0];
   const todo = list.flatMap((p) => { const s = certState(p.cert, u.alertDays); return s.todo ? [{ p, s }] : []; }).sort((a, b) => (a.s.tone === "bad" ? 0 : 1) - (b.s.tone === "bad" ? 0 : 1) || (a.p.cert?.end ?? "").localeCompare(b.p.cert?.end ?? ""));
@@ -28,7 +29,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
     <div className="home">
       <Link href="/find" className="srch"><Icon name="find" />도매 상품 찾기</Link>
       <h1>오늘 할 일</h1>
-      {!job ? <section className="ban"><div><h2>{list.length ? "새로 할 일이 없습니다" : `${u.shop}의 첫 상품 담기`}</h2><p>{list.length ? "주문이 들어오면 사용법 8번 '주문 처리하기'를 따라 진행하십시오." : "하나만 담아도 나머지 순서를 차례로 안내합니다."}</p><Link href="/find" className="btn main sm">상품 찾기</Link></div><img src="/img/banner.webp" alt="" /></section>
+      {orders > 0 && <section className="ord need"><div className="row between"><h2>발주할 주문</h2><span className="st warn">상품 {orders}줄</span></div><p>올린 주문을 확인하고 발주서를 만들 차례입니다.</p><Link href="/orders" className="btn main wide">주문 처리하기</Link></section>}
+      {!job ? <section className="ban"><div><h2>{list.length ? "새로 할 일이 없습니다" : `${u.shop}의 첫 상품 담기`}</h2><p>{list.length ? "주문이 들어오면 '주문' 화면에 판매처의 주문 파일을 올리십시오." : "하나만 담아도 나머지 순서를 차례로 안내합니다."}</p><Link href="/find" className="btn main sm">상품 찾기</Link></div><img src="/img/banner.webp" alt="" /></section>
         : <section className="job"><img src={src(job.p.img)} alt="" referrerPolicy="no-referrer" /><div><h2>{STEPS.find((s) => s.id === job.now)!.name}</h2><p className="name">{job.p.name}</p><p className="mute">{job.a.step === "again" ? "승인한 뒤에 내용이 바뀌어 다시 확인해야 합니다." : job.now === "upload" ? "승인을 마쳤습니다. 판매처에 등록할 차례입니다." : `네 가지 중 ${job.n}가지 완료`}</p></div><Link href={`/goods/${job.p.id}`} className="btn main wide">이어서 진행</Link></section>}
       <Link href="/guide" className="link">전체 순서와 사용법 보기<Icon name="go" /></Link>
       {todo.length > 0 && <section><h2>확인할 인증 {todo.length}개</h2>{todo.slice(0, 5).map(({ p, s }) => <Link key={p.id} href={`/goods/${p.id}?s=cert`} className="item"><img src={src(p.img)} alt="" referrerPolicy="no-referrer" /><span className="tight" style={{ gap: 4 }}><b>{p.name}</b><span><span className={`st ${s.tone}`}>{s.label}</span></span><span className="mute">{s.todo}</span></span><Icon name="go" /></Link>)}{todo.length > 5 && <Link href="/goods" className="link">모두 보기</Link>}</section>}

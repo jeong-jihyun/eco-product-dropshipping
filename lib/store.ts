@@ -7,10 +7,13 @@ import { dropFiles, saveFile } from "./files";
 import { pics, readDoc } from "./page";
 import { content, points, type Approval, type Log } from "./sale";
 import type { Info } from "./info";
+import type { Form } from "./order";
 import type { Detail } from "./wholesale";
 
+/** 이용자가 등록한 도매꾹 일괄주문 양식 */
+export type FormFile = Form & { path: string; name: string; ext: string };
 export type Shop = { shop: string; alertDays: number; minMargin: number };
-export type User = Shop & { id: string; name: string; provider: string };
+export type User = Shop & { form?: FormFile | null; id: string; name: string; provider: string };
 export type Product = Price & { id: string; name: string; img: string; supplier: string; area: string; merge: boolean | "y" | "n" | "c"; createdAt: string; shipType?: string; photoOk?: boolean; minResale?: number; unit?: number; cert?: Cert | null; certFile?: CertFile | null; claim?: Claim | null; approval?: Approval | null; recheck?: boolean; log?: Log[]; priced?: boolean; listedAt?: string | null; info?: Info; pics?: Pic[] };
 /** 판매 글에 직접 올린 사진 */
 export type Pic = { id: string; path: string; type: string; size: number; at: string };
@@ -136,9 +139,18 @@ export async function removeProduct(uid: string, id: string) {
   await drop(paths(p));
 }
 const paths = (p: Product) => [...(p.certFile ? [p.certFile.path] : []), ...(p.pics ?? []).map((x) => x.path)];
+/** 도매꾹 양식은 하나만 둔다. 새로 등록하면 앞의 파일을 지운다. */
+export async function saveForm(u: User, form: Form, name: string, ext: string, body: Buffer) {
+  const path = `forms/${u.id}/${randomUUID()}.${ext}`;
+  await saveFile(path, body, "application/octet-stream");
+  await db.update(`users/${u.id}`, { form: { ...form, path, name, ext } }).catch(async (e) => { await drop([path]); throw e; });
+  if (u.form) await drop([u.form.path]);
+}
+export async function removeForm(u: User) { await db.update(`users/${u.id}`, { form: null }); if (u.form) await drop([u.form.path]); }
 export const saveShop = (uid: string, s: Shop) => db.update(`users/${uid}`, { ...s });
 /** 탈퇴: 인증서 파일, 상품, 가게 정보, 모든 기기의 로그인 기록을 지운다. 파일을 못 지우면 멈춰서 다시 할 수 있게 한다. */
 export async function deleteAccount(uid: string) {
-  await dropFiles((await listProducts(uid)).flatMap(paths));
+  const u = await db.get(`users/${uid}`) as User | null, key = await db.get(`users/${uid}/private/key`);
+  await dropFiles([...(await listProducts(uid)).flatMap(paths), ...(u?.form ? [u.form.path] : []), ...(key ? [String(key.path)] : [])]);
   await db.delWhere("sessions", "uid", uid); await db.delTree(`users/${uid}`);
 }
