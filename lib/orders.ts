@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { db } from "./db";
+import { dropFiles } from "./files";
 import { guess, norm, type Goods, type Line, type Market, type Order, type Who } from "./order";
 import { keyOf, mark, seal, unseal } from "./secret";
 import { listProducts, type Product } from "./store";
@@ -55,3 +56,15 @@ export async function markSent(uid: string, boxes: string[][]): Promise<number> 
 export async function unsend(uid: string, ids: string[]) { await db.many(coll(uid), (await mineOf(uid, ids)).filter((x) => x.state === "sent" && x.enc).map((x) => ({ id: x.id, patch: { state: "new", sentAt: null, box: null, snap: null } }))); }
 /** 이름, 전화번호, 주소, 배송 메시지를 지운다. 주문번호와 상품, 금액은 남는다. ids가 없으면 발주한 주문 모두. */
 export async function wipe(uid: string, ids?: string[]) { const rows = (ids ? await mineOf(uid, ids) : (await db.find(coll(uid), "state", "sent", 5000)) as unknown as Saved[]).filter((x) => x.state === "sent" && x.enc); await db.many(coll(uid), rows.map((x) => ({ id: x.id, patch: { enc: null, gid: null } }))); return rows.length; }
+/** 실제 저장소에서 잠그기, 쓰기, 찾기, 고치기, 지우기가 되는지 지어낸 주문 하나로 본다. 끝나면 모두 지운다. */
+export async function checkOrders(): Promise<string> {
+  const uid = `check_${Date.now().toString(36)}`, who: Who = { name: "점검", tel: "010-0000-0000", tel2: "", zip: "00000", addr: "점검", msg: "" }; let at = "저장";
+  try {
+    const line: Line = { no: "1", line: "1", title: "점검", option: "", code: "", qty: 1, pay: null, date: "", who }, r = await addOrders(uid, "etc", [line, { ...line, line: "2" }]), again = await addOrders(uid, "etc", [line]);
+    if (r === "full" || again === "full" || r.added !== 2 || again.old !== 1) return "중복 확인 오류";
+    at = "열기"; const w = await waiting(uid); if (w.length !== 2 || w.some((x) => x.who?.name !== "점검" || x.gid !== w[0].gid)) return "열기 오류";
+    at = "고치기"; await splitOrders(uid, [w[0].id], true); await db.many(coll(uid), w.map((x) => ({ id: x.id, patch: { state: "sent", sentAt: now() } }))); if ((await sent(uid)).length !== 2 || await waitingCount(uid)) return "고치기 오류";
+    at = "지우기"; if (await wipe(uid) !== 2 || (await sent(uid)).some((x) => x.enc || x.who)) return "지우기 오류"; return "ok";
+  } catch (e) { console.error("checkOrders", at, e instanceof Error ? e.message.slice(0, 300) : ""); return `${at} 오류`; }
+  finally { const k = await db.get(`users/${uid}/private/key`).catch(() => null); await Promise.allSettled([db.delTree(`users/${uid}`), k ? dropFiles([String(k.path)]) : null]); }
+}
