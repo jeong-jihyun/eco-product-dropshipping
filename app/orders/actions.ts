@@ -42,6 +42,11 @@ export async function sendOrders(f: FormData) {
   await act("/orders/sheet", "send", async (u, f) => { n = await orders.markSent(u, str(f, "boxes").slice(0, 60000).split(";").map((b) => b.split(",").filter(orders.isOrderId)).filter((b) => b.length)); })(f);
   redirect(n ? `/orders?sent=${n}` : "/orders/sheet?e=1");
 }
+export async function startPractice() {
+  let ok = false; await act("/orders/practice", "practice", async (u) => { ok = await orders.startDemo(u); })(new FormData());
+  redirect(ok ? "/orders/check" : "/orders/practice?e=1");
+}
+export async function stopPractice() { await act("/orders", "stopPractice", (u) => orders.stopDemo(u))(new FormData()); redirect("/orders?clean=1"); }
 export async function unsendOrders(f: FormData) { await act("/orders", "unsend", (u, f) => orders.unsend(u, ids(f)))(f); redirect("/orders?back=1"); }
 export async function wipeOrders(f: FormData) { await act("/orders", "wipe", (u, f) => orders.wipe(u, str(f, "all") ? undefined : ids(f)))(f); redirect("/orders?wiped=1"); }
 export async function putForm(f: FormData): Promise<Result> {

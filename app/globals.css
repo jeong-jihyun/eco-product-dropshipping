@@ -105,6 +105,11 @@ input[type=file]{padding:8px 10px;font-size:14px}input::file-selector-button{fon
 .sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.sum div{background:var(--field);border-radius:14px;padding:12px;display:grid;gap:2px}.sum b{font-size:18px;letter-spacing:-.02em}
 .cols{display:grid;gap:12px;align-items:start}select{display:block;width:100%;min-height:50px;margin-top:4px;border:1px solid transparent;border-radius:14px;background:var(--field);color:inherit;padding:10px 14px;font:inherit;font-size:16px;font-weight:400}.need select,.need input{background:#fff!important;border-color:var(--line)!important}select[aria-invalid=true]{border-color:var(--bad)!important}
 
+/* 연습: 누를 곳 표시 */
+.coach{display:grid;grid-template-columns:auto 1fr;gap:12px;border:2px solid #d9480f;border-radius:var(--r);padding:16px;background:#FFFAF3}.coach .no{background:#d9480f}.coach p{margin-top:4px}
+.here{position:relative;outline:3px solid #d9480f;outline-offset:3px;margin-top:18px!important;overflow:visible}.here::after{content:"여기";position:absolute;top:-20px;right:10px;background:#d9480f;color:#fff;font-size:14px;font-weight:800;line-height:1;padding:7px 12px;border-radius:999px}
+.chain{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.chain li{display:grid;align-content:start;gap:4px;background:var(--field);border-radius:14px;padding:12px;font-size:14px}.chain b{font-size:16px}.chain .me{background:var(--mint);outline:2px solid var(--leaf)}@media (max-width:359px){.chain{grid-template-columns:1fr}}
+
 /* 사용법 */
 .tools{display:flex;align-items:center;gap:12px;white-space:nowrap}
 .start{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;border:1px solid var(--line);border-radius:var(--r);padding:16px 20px}.start b,.start .mute{display:block}.start svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}

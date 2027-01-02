@@ -30,5 +30,5 @@ with sync_playwright() as p:
     T = tempfile.mkdtemp(); subprocess.run(["node", "scripts/sample-orders.mjs", T], check=True)
     g.goto(U + "/orders/upload"); g.set_input_files("#upload [type=file]", T + "/예시 주문 파일.xlsx"); g.wait_for_selector("text=비밀번호가 걸린"); g.fill("#upload [type=text]", "1234"); pic("order", "#upload", ("#upload [type=file]", "2"), ("#upload [type=text]", "2"), ("text=파일 열기", "2")); g.click("text=파일 열기"); g.click("text=/주문 .*건 저장하기/"); g.wait_for_url("**/check**")
     while g.locator(".need").count(): n = g.locator(".need").count(); pic("link", ".need", (".need .pickp button", "3"), cut=640); g.locator(".need .pickp button").first.click(); g.wait_for_function(f"document.querySelectorAll('.need').length<{n}")
-    g.goto(U + "/orders/sheet"); g.set_input_files("#form [type=file]", T + "/예시 도매꾹 양식.xlsx"); g.click("text=이대로 등록"); g.wait_for_selector("text=엑셀로 받기"); pic("sheet", "#sheet", ("text=엑셀로 받기", "4"), ("text=도매꾹에 발주했습니다", "5"))
+    g.goto(U + "/orders/sheet"); g.click(".seg >> text=도매꾹"); g.set_input_files("#form [type=file]", T + "/예시 도매꾹 양식.xlsx"); g.click("text=이대로 등록"); g.wait_for_selector("text=엑셀로 받기"); pic("sheet", "#sheet", ("text=엑셀로 받기", "4"), ("text=도매꾹에 발주했습니다", "5"))
     b.close()
