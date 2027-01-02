@@ -4,13 +4,16 @@ import { MAX_TOTAL, type Cert, type CertFile } from "./cert";
 import { diff, type Claim } from "./claim";
 import { db, type Row } from "./db";
 import { dropFiles, saveFile } from "./files";
+import { pics, readDoc } from "./page";
 import { content, points, type Approval, type Log } from "./sale";
 import type { Info } from "./info";
 import type { Detail } from "./wholesale";
 
 export type Shop = { shop: string; alertDays: number; minMargin: number };
 export type User = Shop & { id: string; name: string; provider: string };
-export type Product = Price & { id: string; name: string; img: string; supplier: string; area: string; merge: boolean | "y" | "n" | "c"; createdAt: string; shipType?: string; photoOk?: boolean; minResale?: number; unit?: number; cert?: Cert | null; certFile?: CertFile | null; claim?: Claim | null; approval?: Approval | null; recheck?: boolean; log?: Log[]; priced?: boolean; listedAt?: string | null; info?: Info };
+export type Product = Price & { id: string; name: string; img: string; supplier: string; area: string; merge: boolean | "y" | "n" | "c"; createdAt: string; shipType?: string; photoOk?: boolean; minResale?: number; unit?: number; cert?: Cert | null; certFile?: CertFile | null; claim?: Claim | null; approval?: Approval | null; recheck?: boolean; log?: Log[]; priced?: boolean; listedAt?: string | null; info?: Info; pics?: Pic[] };
+/** 판매 글에 직접 올린 사진 */
+export type Pic = { id: string; path: string; type: string; size: number; at: string };
 export const NEW_SHOP: Shop = { shop: "내 가게", alertDays: 90, minMargin: 15 };
 const now = () => new Date().toISOString();
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
@@ -56,8 +59,35 @@ async function change(u: Who, id: string, patch: Partial<Product>, what: string,
 export const savePrice = (u: Who, id: string, p: Price) => change(u, id, { ...p, priced: true }, "가격");
 export const saveCert = (u: Who, id: string, cert: Cert | null) => change(u, id, { cert }, "인증");
 export async function saveClaim(u: Who, id: string, old: Claim | null | undefined, claim: Omit<Claim, "checkedAt">) {
-  const d = diff(old?.text ?? "", claim.text);
-  return change(u, id, { claim: { ...claim, checkedAt: now() } }, "문구", old && (d.out.length || d.in.length) ? { at: now(), by: u.name, act: "문구 수정", ...d } : undefined);
+  const d = diff(old?.text ?? "", claim.text), ok = await change(u, id, { claim: { ...claim, checkedAt: now() } }, "문구", old && (d.out.length || d.in.length) ? { at: now(), by: u.name, act: "문구 수정", ...d } : undefined);
+  if (ok) await tidyPics(u.id, id).catch((e) => console.error("tidyPics", e instanceof Error ? e.message : e));
+  return ok;
+}
+/** 저장한 글에 없고 올린 지 하루가 지난 사진을 지운다. 하루는 되돌리기를 위해 둔다. */
+async function tidyPics(uid: string, id: string) {
+  const p = await getProduct(uid, id), used = new Set(p?.claim?.doc ? pics(readDoc(p.claim.doc, id) ?? { type: "doc" }) : []), old = (p?.pics ?? []).filter((x) => !used.has(x.id) && x.at < new Date(Date.now() - 864e5).toISOString());
+  if (!old.length) return;
+  await db.update(`${mine(uid)}/${id}`, { pics: p!.pics!.filter((x) => !old.includes(x)) });
+  await drop(old.map((x) => x.path));
+}
+const weight = (x: Product) => (x.certFile?.size ?? 0) + (x.pics ?? []).reduce((a, b) => a + b.size, 0);
+export const MAX_PICS = 60;
+export async function savePic(uid: string, id: string, body: Buffer, kind: { ext: string; type: string }): Promise<{ pic: string } | "gone" | "full" | "many"> {
+  const all = await listProducts(uid), p = all.find((x) => x.id === id);
+  if (!p) return "gone";
+  if ((p.pics?.length ?? 0) >= MAX_PICS) return "many";
+  if (all.reduce((a, x) => a + weight(x), body.length) > MAX_TOTAL) return "full";
+  const pic = randomUUID(), path = `pics/${uid}/${id}/${pic}.${kind.ext}`;
+  await saveFile(path, body, kind.type);
+  const ok = await db.update(`${mine(uid)}/${id}`, { pics: [...(p.pics ?? []), { id: pic, path, type: kind.type, size: body.length, at: now() }] }).catch(async (e) => { await drop([path]); throw e; });
+  if (!ok) { await drop([path]); return "gone"; }
+  return { pic };
+}
+/** 제품 정보를 새로 받는다. 글에 이미 쓴 사진의 번호가 바뀌지 않게 새 사진은 뒤에 붙인다. */
+export async function saveInfo(uid: string, p: Product, info: Info): Promise<Info> {
+  const old = p.info?.v === 2 ? p.info.photos : [], next = { ...info, photos: [...old, ...info.photos.filter((x) => !old.includes(x))].slice(0, 99) };
+  await db.update(`${mine(uid)}/${p.id}`, { info: next });
+  return next;
 }
 /** 화면에서 본 내용(seen)과 지금 저장된 내용이 같을 때만 승인한다. */
 export async function approve(u: Who & { minMargin: number }, id: string, seen: string): Promise<"ok" | "gone" | "changed" | "lack"> {
@@ -85,7 +115,7 @@ const drop = (paths: string[]) => dropFiles(paths).catch((e) => console.error("d
 export async function saveCertFile(uid: string, id: string, body: Buffer, kind: { ext: string; type: string }, name: string): Promise<"ok" | "gone" | "full"> {
   const list = await listProducts(uid), p = list.find((x) => x.id === id);
   if (!p) return "gone";
-  if (list.reduce((a, x) => a + (x.id === id ? 0 : x.certFile?.size ?? 0), body.length) > MAX_TOTAL) return "full";
+  if (list.reduce((a, x) => a + weight(x) - (x.id === id ? x.certFile?.size ?? 0 : 0), body.length) > MAX_TOTAL) return "full";
   const path = `certs/${uid}/${id}/${randomUUID()}.${kind.ext}`;
   await saveFile(path, body, kind.type);
   const ok = await db.update(`${mine(uid)}/${id}`, { certFile: { path, name, type: kind.type, size: body.length }, updatedAt: now() }).catch(async (e) => { await drop([path]); throw e; });
@@ -103,11 +133,12 @@ export async function removeProduct(uid: string, id: string) {
   const p = await getProduct(uid, id);
   if (!p) return;
   await db.del(`${mine(uid)}/${id}`);
-  if (p.certFile) await drop([p.certFile.path]);
+  await drop(paths(p));
 }
+const paths = (p: Product) => [...(p.certFile ? [p.certFile.path] : []), ...(p.pics ?? []).map((x) => x.path)];
 export const saveShop = (uid: string, s: Shop) => db.update(`users/${uid}`, { ...s });
 /** 탈퇴: 인증서 파일, 상품, 가게 정보, 모든 기기의 로그인 기록을 지운다. 파일을 못 지우면 멈춰서 다시 할 수 있게 한다. */
 export async function deleteAccount(uid: string) {
-  await dropFiles((await listProducts(uid)).flatMap((p) => p.certFile ? [p.certFile.path] : []));
+  await dropFiles((await listProducts(uid)).flatMap(paths));
   await db.delWhere("sessions", "uid", uid); await db.delTree(`users/${uid}`);
 }

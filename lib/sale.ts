@@ -22,4 +22,4 @@ export function saleState(p: Sellable, min: number, t = today()): { label: strin
   return lacks.length ? { label: `${lacks.map((x) => x.name).join("·")} 확인 전`, tone: "warn", step: "todo", lacks } : { label: "승인 대기", tone: "warn", step: "ready", lacks };
 }
 /** 승인한 내용. 저장소가 칸 순서를 바꿔 돌려줘도 같은 값이 되게 차례를 정해 둔다. 확인한 날만 바뀐 것은 같은 내용이다. */
-export const content = (p: Sellable) => JSON.stringify([FIELDS.map((f) => p[f.key]), p.cert ? [p.cert.mode, p.cert.by, p.cert.no, p.cert.key, p.cert.name, p.cert.model, p.cert.company, p.cert.start, p.cert.end, p.cert.status].map((x) => x ?? "") : null, p.claim ? [p.claim.text, p.claim.proofs.map((x) => [x.word, x.sentence, x.doc])] : null]);
+export const content = (p: Sellable) => JSON.stringify([FIELDS.map((f) => p[f.key]), p.cert ? [p.cert.mode, p.cert.by, p.cert.no, p.cert.key, p.cert.name, p.cert.model, p.cert.company, p.cert.start, p.cert.end, p.cert.status].map((x) => x ?? "") : null, p.claim ? [p.claim.text, p.claim.doc ?? "", p.claim.proofs.map((x) => [x.word, x.sentence, x.doc])] : null]);

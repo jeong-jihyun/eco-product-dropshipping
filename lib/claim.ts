@@ -1,7 +1,7 @@
 /** 판매 글에서 환경 관련 표현을 찾는다. 유형은 환경성 표시·광고 가이드라인(공정위·기후부, 2026-11-30)의 13개를 따른다.
  *  찾아서 확인을 돕는 것이지 적법한지를 판정하지 않는다. */
 export type Proof = { word: string; sentence: string; doc: string };
-export type Claim = { text: string; proofs: Proof[]; checkedAt: string };
+export type Claim = { text: string; /** 편집기 내용(JSON). 없으면 글만 있던 때의 기록이다. */ doc?: string; proofs: Proof[]; checkedAt: string };
 export type Hit = { word: string; sentence: string; kind: string; why: string; need: string; at: number; doc?: string };
 type Rule = { kind: string; re: RegExp; why: string; need: string };
 /** 위에 있는 규칙이 먼저 찾는다. 겹치는 낱말은 한 번만 센다. */

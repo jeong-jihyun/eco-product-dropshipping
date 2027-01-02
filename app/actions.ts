@@ -2,7 +2,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { readNumber, readPrice, type Key } from "@/lib/calc";
-import { check, clean, cut, keep, MAX_TEXT, type Claim } from "@/lib/claim";
+import { check, keep, MAX_TEXT, type Claim } from "@/lib/claim";
+import { cutDoc, docText, MAX_DOC, readDoc, textDoc } from "@/lib/page";
 import { isDay, MAX_FILE, sniff, type Cert } from "@/lib/cert";
 import { labelReady, lookLabel } from "@/lib/ecolabel";
 import type { Label } from "@/lib/ecolabel-read";
@@ -112,10 +113,10 @@ export async function dropCertFile(_: Result, f: FormData): Promise<Result> {
   revalidatePath("/", "layout");
   return { ok: "파일을 지웠습니다" };
 }
-async function putClaim(f: FormData, make: (old: Claim | null) => Omit<Claim, "checkedAt"> | string, ok: string): Promise<Result> {
+async function putClaim(f: FormData, make: (old: Claim | null, p: store.Product) => Omit<Claim, "checkedAt"> | string, ok: string): Promise<Result> {
   const u = await requireUser(backTo(f)), id = str(f, "id");
   try {
-    const p = await store.getProduct(u.id, id), next = p && make(p.claim ?? null);
+    const p = await store.getProduct(u.id, id), next = p && make(p.claim ?? null, p);
     if (!next) return { error: GONE };
     if (typeof next === "string") return { error: next };
     if (!(await store.saveClaim(u, id, p.claim, next))) return { error: GONE };
@@ -124,25 +125,50 @@ async function putClaim(f: FormData, make: (old: Claim | null) => Omit<Claim, "c
   return { ok };
 }
 export async function checkClaim(_: Result, f: FormData): Promise<Result> {
-  const text = clean(str(f, "text"));
+  const raw = str(f, "doc"), doc = readDoc(raw, str(f, "id")), text = doc ? docText(doc) : "";
+  if (!doc) return { error: raw.length > MAX_DOC ? "내용이 너무 많습니다. 글이나 사진을 줄여 주십시오." : "내용을 읽지 못했습니다. 새로고침하고 다시 해 주십시오." };
   if (!text) return { error: "판매처에 올릴 글을 넣어 주십시오." };
   if (text.length > MAX_TEXT) return { error: `글이 너무 깁니다. ${MAX_TEXT.toLocaleString("ko-KR")}자까지 넣을 수 있습니다.` };
-  return putClaim(f, (old) => ({ text, proofs: keep(text, old?.proofs ?? []) }), "글을 저장하고 점검했습니다");
+  return putClaim(f, (old, p) => isWholesaleId(p.id) && !p.photoOk && JSON.stringify(doc).includes("/api/shot/") ? "공급사가 사진 사용을 허용하지 않은 상품입니다. 공급사 사진을 지우고 다시 저장해 주십시오." : ({ text, doc: JSON.stringify(doc), proofs: keep(text, old?.proofs ?? []) }), "글을 저장하고 점검했습니다");
 }
 const MOVED = "글이 그사이 바뀌었습니다. 새로고침하고 다시 해 주십시오.";
 export async function proveClaim(_: Result, f: FormData): Promise<Result> {
   const word = str(f, "word"), sentence = str(f, "sentence"), off = str(f, "off") === "1", doc = str(f, "doc").trim().replace(/\s+/g, " ").slice(0, 100);
   if (!off && doc.length < 2) return { error: "자료 이름이나 문서번호를 두 글자 이상 넣어 주십시오." };
   return putClaim(f, (old) => !old || !check(old.text).some((h) => h.word === word && h.sentence === sentence) ? MOVED
-    : { text: old.text, proofs: keep(old.text, [...old.proofs.filter((p) => p.word !== word || p.sentence !== sentence), ...(off ? [] : [{ word, sentence, doc }])]) }, off ? "근거를 지웠습니다" : "근거를 저장했습니다");
+    : { text: old.text, doc: old.doc, proofs: keep(old.text, [...old.proofs.filter((p) => p.word !== word || p.sentence !== sentence), ...(off ? [] : [{ word, sentence, doc }])]) }, off ? "근거를 지웠습니다" : "근거를 저장했습니다");
 }
 export async function cutClaim(_: Result, f: FormData): Promise<Result> {
   const sentence = str(f, "sentence");
   return putClaim(f, (old) => {
-    const text = old ? cut(old.text, sentence) : "";
+    const doc = old && cutDoc(old.doc ? readDoc(old.doc, str(f, "id")) ?? textDoc(old.text) : textDoc(old.text), sentence), text = doc ? docText(doc) : "";
     if (!old || text === old.text) return MOVED;
-    return text ? { text, proofs: keep(text, old.proofs) } : "마지막 문장이라 지울 수 없습니다. 위에서 글을 고치고 다시 점검해 주십시오.";
+    return text ? { text, doc: JSON.stringify(doc), proofs: keep(text, old.proofs) } : "마지막 문장이라 지울 수 없습니다. 위에서 글을 고치고 다시 점검해 주십시오.";
   }, "문장을 지웠습니다");
+}
+/** 편집기에서 올리는 사진. 화면을 새로 그리지 않아 쓰던 글이 그대로 남는다. */
+export async function uploadPic(f: FormData): Promise<{ src: string } | { error: string }> {
+  const u = await requireUser(backTo(f)), id = str(f, "id"), file = f.get("file");
+  if (!(file instanceof File) || !file.size) return { error: "사진을 골라 주십시오." };
+  if (file.size > MAX_FILE) return { error: "사진이 4MB보다 큽니다. 더 작은 사진으로 올려 주십시오." };
+  if (!filesReady()) return { error: "사진 보관함을 준비하고 있습니다." };
+  const body = Buffer.from(await file.arrayBuffer()), kind = sniff(body);
+  if (!kind || kind.ext === "pdf") return { error: "JPG, PNG, WEBP 사진만 올릴 수 있습니다." };
+  try {
+    const r = await store.savePic(u.id, id, body, kind);
+    return typeof r === "object" ? { src: `/api/pic/${id}/${r.pic}` } : { error: r === "gone" ? GONE : r === "many" ? `사진은 상품마다 ${store.MAX_PICS}장까지 올릴 수 있습니다.` : "보관 공간 50MB를 다 썼습니다. 쓰지 않는 상품이나 인증서를 지워 주십시오." };
+  } catch (e) { console.error("uploadPic", e instanceof Error ? e.message : e); return { error: "사진을 올리지 못했습니다. 잠시 뒤에 다시 올려 주십시오." }; }
+}
+export async function refreshInfo(_: Result, f: FormData): Promise<Result> {
+  const u = await requireUser(backTo(f)), id = str(f, "id");
+  try {
+    const [p, d] = await Promise.all([store.getProduct(u.id, id), detail(id)]);
+    if (!p) return { error: GONE };
+    if (!d) return { error: "도매매에서 이 상품을 찾지 못했습니다." };
+    await store.saveInfo(u.id, p, d.info);
+  } catch (e) { console.error("refreshInfo", e instanceof Error ? e.message : e); return { error: "도매매에서 제품 정보를 받지 못했습니다. 잠시 뒤에 다시 해 주십시오." }; }
+  revalidatePath("/", "layout");
+  return { ok: "제품 정보를 다시 가져왔습니다" };
 }
 export async function approveSale(_: Result, f: FormData): Promise<Result> {
   const u = await requireUser(backTo(f));

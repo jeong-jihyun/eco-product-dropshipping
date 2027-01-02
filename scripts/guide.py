@@ -1,3 +1,4 @@
+from ed import put,got
 """검수 안내용 번호 붙인 폰 화면. 로컬 서버(LOCAL_STORE)와 시험용 로그인 뒤 실행한다: python3 guide.py 저장폴더. 지금은 4단계 사진이고, 3단계 사진은 커밋 befa0e5에 있다"""
 import base64, re, sys
 from playwright.sync_api import sync_playwright
@@ -26,9 +27,9 @@ with sync_playwright() as p:
     r = c.request.get(U + "/api/auth/kakao?next=/find", max_redirects=0); st = re.search(r"state=([^&]+)", r.headers["location"]).group(1)
     g.goto(f"{U}/api/auth/kakao/callback?code=guide&state={st}")
     g.goto(U + "/find?q=시험"); g.click('[aria-label^="시험 상품 9 담기"]'); g.wait_for_url("**/goods/d100009**"); g.goto(U + "/goods/d100009")
-    g.fill("#claim textarea", "천연 수세미 3개입\n친환경이라 안심하세요.\n설거지할 때 쓰기 좋아요."); g.evaluate("document.activeElement.blur()")
-    area("테스트1_문구_점검", "#claim", "테스트 1. 상세페이지 문구 점검", ("#claim textarea", "1"), ("#claim >> text='문구 점검'", "2"))
-    g.click("#claim >> text='문구 점검'"); g.wait_for_selector("#claim .hit"); g.locator("#claim [name=doc]").first.fill("원료 확인서 1"); g.evaluate("document.activeElement.blur()")
+    put(g,"천연 수세미 3개입\n친환경이라 안심하세요.\n설거지할 때 쓰기 좋아요."); g.evaluate("document.activeElement.blur()")
+    area("테스트1_문구_점검", "#claim", "테스트 1. 상세페이지 문구 점검", ("#claim .tiptap", "1"), ("#claim >> text='저장하고 문구 점검'", "2"))
+    g.click("#claim >> text='저장하고 문구 점검'"); g.wait_for_selector("#claim .hit"); g.locator("#claim [name=doc]").first.fill("원료 확인서 1"); g.evaluate("document.activeElement.blur()")
     area("테스트1_근거와_지우기", "#claim .hits", "테스트 1. 근거 적기, 문장 지우기", ("#claim [name=doc]", "3"), ("[aria-label='천연 근거 저장']", "4"), ("[aria-label='친환경 문장 지우기']", "5"))
     g.click("[aria-label='천연 근거 저장']"); g.wait_for_selector("text=근거: 원료 확인서 1"); g.click("[aria-label='친환경 문장 지우기']"); g.wait_for_selector("#claim >> text=점검 끝남")
     area("테스트2_인증_정하기", "#cert", "테스트 2. 인증 정하기", ("text=인증 없이 팔기", "1")); g.click("text=인증 없이 팔기"); g.wait_for_selector("#sale >> text=승인 대기")

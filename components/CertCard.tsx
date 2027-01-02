@@ -3,6 +3,7 @@ import { useActionState, useRef, useState, type ReactNode } from "react";
 import { dropCertFile, lookCert, markCert, pickCert, recheckCert, uploadCert, writeCert, writeEnd, type Look, type Result } from "@/app/actions";
 import type { Cert, CertFile, State } from "@/lib/cert";
 import { safe } from "@/lib/safe";
+import { shrink } from "@/lib/shrink";
 import Submit from "./Submit";
 type P = { id: string; name: string; supplier: string; cert: Cert | null; file: CertFile | null; state: State };
 const Say = ({ r }: { r: Result }) => <>{r.error && <p className="note bad" role="alert">{r.error}</p>}{r.ok && <p className="note" role="status">{r.ok}</p>}</>;
@@ -47,16 +48,6 @@ function Has({ id, name, state, c }: P & { c: Cert }) {
     <div className="row">{state.todo && <button type="button" className="btn sm" onClick={async () => { try { await navigator.clipboard.writeText(text); setCopied("ok"); } catch { setCopied(text); } }}>요청 문구 복사</button>}
       {c.by === "api" && <form action={again}><input type="hidden" name="id" value={id} /><Submit className="btn sm" busy="조회 중">다시 조회</Submit></form>}<Mark id={id} mode="reset">다른 인증 넣기</Mark></div>
     {copied && <p className="note" role="status">{copied === "ok" ? "요청 문구를 복사했습니다. 공급사에 붙여 넣어 보내십시오." : copied}</p>}<Say r={re} /></>;
-}
-/** 휴대폰 사진은 커서 그대로 못 올린다. 긴 쪽 2400px JPG로 줄이고, 못 줄이면 원본을 보낸다. */
-async function shrink(f: File): Promise<File> {
-  if (!f.type.startsWith("image/") || f.size < 1.5e6) return f;
-  try {
-    const b = await createImageBitmap(f), k = Math.min(1, 2400 / Math.max(b.width, b.height)), c = document.createElement("canvas");
-    c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); const x = c.getContext("2d")!; x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(b, 0, 0, c.width, c.height);
-    const out = await new Promise<Blob | null>((ok) => c.toBlob(ok, "image/jpeg", 0.85));
-    return out && out.size < f.size ? new File([out], f.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" }) : f;
-  } catch { return f; }
 }
 function Paper({ id, file }: P) {
   const box = useRef<HTMLInputElement>(null);
